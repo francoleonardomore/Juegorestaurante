@@ -45,8 +45,16 @@ canvas{display:block}#game{position:fixed;inset:0}
 h1{font-size:34px;letter-spacing:5px;margin:0 0 4px}#startCard p,#overCard p{color:#d3e3df;line-height:1.5;font-size:14px}
 #startBtn,#restart{border:0;border-radius:14px;padding:14px 24px;background:#64c58f;color:#08251c;font-weight:900;font-size:16px;width:100%;margin-top:10px}
 .small{font-size:11px;color:#b9cfca}
+#openCrate{position:absolute;right:15px;bottom:195px;width:139px;height:44px;display:none;pointer-events:auto;font-size:12px}
+#cratePanel{position:fixed;z-index:8;inset:0;background:#031219b8;display:none;align-items:center;justify-content:center;padding:16px}
+#crateCard{width:min(440px,100%);max-height:85vh;overflow:auto;background:#102a31f5;border:1px solid #ffffff40;border-radius:18px;padding:18px}
+#crateClose{float:right;background:transparent;color:white;border:0;font-size:22px}
+#startCard{max-height:94vh;overflow:auto}#startCard p{margin:6px 0}
+#profileList{margin:8px 0}#profileList .recipe{padding:8px 0}
+#newName{width:100%;margin-top:8px;padding:12px;border-radius:12px;border:1px solid #ffffff40;background:#0a2029;color:white;font-size:15px}
+#exitBtn{position:absolute;right:10px;top:122px;pointer-events:auto;background:#0a2029c9;border:1px solid #ffffff55;color:white;border-radius:10px;padding:8px 10px;font-size:11px}
 #pause{position:absolute;right:10px;top:80px;pointer-events:auto;background:#0a2029c9;border:1px solid #ffffff55;color:white;border-radius:10px;padding:8px 12px}
-@media (max-height:520px) and (orientation:landscape){#stats{transform:scale(.86);transform-origin:top left}#stickArea{width:118px;height:118px;left:14px;bottom:14px}#stick{left:33px;top:33px;width:50px;height:50px}.actions{right:12px;bottom:14px}.action{width:60px;height:52px}#lookHint{bottom:140px}}
+@media (max-height:520px) and (orientation:landscape){#stats{transform:scale(.86);transform-origin:top left}#stickArea{width:118px;height:118px;left:14px;bottom:14px}#stick{left:33px;top:33px;width:50px;height:50px}.actions{right:12px;bottom:14px}.action{width:60px;height:52px}#lookHint{bottom:140px}#openCrate{bottom:182px}}
 @media (orientation:portrait){#rotate{display:block}}#rotate{display:none;position:fixed;inset:0;background:#071a21eF;z-index:4;text-align:center;padding:30vh 20px 0;font-weight:700}
 </style>
 </head>
@@ -76,17 +84,23 @@ h1{font-size:34px;letter-spacing:5px;margin:0 0 4px}#startCard p,#overCard p{col
       <button class="action" id="drink">BEBER 💧</button>
       <button class="action" id="jump">SALTAR</button>
     </div>
+    <button class="action" id="openCrate">📦 ABRIR CAJA</button>
     <button id="pause">Ⅱ</button>
+    <button id="exitBtn">💾 Salir</button>
   </div>
 </div>
 <div id="rotate">↻<br>Para jugar mejor, girá el celular en horizontal</div>
 <div id="craftPanel"><div id="craftCard"><button id="craftClose">×</button><h2>Construcción</h2><p class="small">Usá los recursos de tu mochila para fabricar objetos en la isla.</p><div id="recipes"></div></div></div>
+<div id="cratePanel"><div id="crateCard"><button id="crateClose">×</button><h2>📦 Caja de suministros</h2><p class="small">Guardá o sacá tus recursos.</p><div id="crateRows"></div></div></div>
 <div id="over"><div id="overCard"><h1 style="font-size:24px;letter-spacing:2px">TE QUEDASTE SIN FUERZAS</h1><p>La isla fue demasiado dura esta vez. Volvé a intentarlo.</p><button id="restart">REINTENTAR</button></div></div>
 <div id="start"><div id="startCard">
   <div class="small">PROTOTIPO JUGABLE · ANDROID</div><h1>ISLA</h1><div style="letter-spacing:4px;color:#9ddbb8;font-size:12px">SUPERVIVENCIA</div>
   <p>Despertaste en una isla después de un naufragio. Explorá la playa, buscá recursos y mantenete con vida.</p>
   <p><b>Controles:</b> joystick para caminar · deslizar para mirar · mochila para construir con recursos.</p>
-  <button id="startBtn">COMENZAR A SOBREVIVIR</button>
+  <div id="profileList"></div>
+  <input id="newName" maxlength="14" placeholder="Nombre de tu perfil nuevo" autocomplete="off">
+  <div id="nameErr" class="small" style="color:#ff9d93;min-height:14px;margin-top:4px"></div>
+  <button id="startBtn" style="margin-top:4px">CREAR PERFIL Y JUGAR</button>
   <div class="small" style="margin-top:12px">Recomendado: jugar en horizontal</div>
 </div></div>
 <script type="importmap">
@@ -152,11 +166,11 @@ camera.position.set(player.x,1.7,player.z);
 let running=false,paused=false,dead=false,elapsed=0,last=performance.now(),messageTimer=0,saveClock=0,raining=false,rainK=0,weatherT=70+Math.random()*50,wl='';
 const builtObjects=[];
 function say(t){const e=document.getElementById('message');e.textContent=t;e.style.opacity=1;messageTimer=2.3}
-const SAVE_KEY='isla_supervivencia_save_v3';
+let SAVE_KEY=null;
 function saveGame(){
- if(dead)return;
+ if(dead||!SAVE_KEY)return;
  try{
-  const data={player:{x:player.x,z:player.z,yaw:player.yaw,pitch:player.pitch,health:player.health,hunger:player.hunger,thirst:player.thirst,wood:player.wood,stone:player.stone,coconut:player.coconut,water:player.water,canteen:player.canteen},elapsed,resources:resources.map(r=>r.active),built:builtObjects.map(g=>({x:g.position.x,z:g.position.z,id:g.userData.recipe||'crate'}))};
+  const data={player:{x:player.x,z:player.z,yaw:player.yaw,pitch:player.pitch,health:player.health,hunger:player.hunger,thirst:player.thirst,wood:player.wood,stone:player.stone,coconut:player.coconut,water:player.water,canteen:player.canteen},elapsed,resources:resources.map(r=>r.active),built:builtObjects.map(g=>({x:g.position.x,z:g.position.z,id:g.userData.recipe||'crate',store:g.userData.store}))};
   localStorage.setItem(SAVE_KEY,JSON.stringify(data));
  }catch(err){}
 }
@@ -176,6 +190,7 @@ function loadGame(){
 function updateHud(){for(const k of ['health','hunger','thirst']){const v=Math.max(0,player[k]);document.getElementById(k).style.width=v+'%';document.getElementById(k+'N').textContent=Math.round(v);document.getElementById(k).style.background=k==='health'?'#e66c65':k==='hunger'?'#e7b85c':'#5ebce0'}document.getElementById('items').innerHTML=`🪵 ${player.wood} &nbsp; 🪨 ${player.stone}<br>🥥 ${player.coconut} &nbsp; 💧 ${player.water}${player.canteen?'/4':''}`}
 function nearest(){let best=null,bd=3.2;for(const r of resources){if(!r.active)continue;const d=Math.hypot(r.x-player.x,r.z-player.z);if(d<bd){bd=d;best=r}}return best}
 function collect(){if(!running||paused)return;const r=nearest();if(!r){
+  if(nearCrate()){openCrate();return}
   if(Math.hypot(player.x-12,player.z+10)<4.2){if(!player.canteen){say('Necesitás una cantimplora. Construila desde la mochila.');return}if(player.water>=4){say('La cantimplora ya está llena.');return}player.water=4;updateHud();say('Llenaste la cantimplora.');saveGame();return}
   say('No hay recursos cerca. Explorá la zona.');return}r.active=false;r.mesh.visible=false;if(r.type==='wood')player.wood+=2;if(r.type==='stone')player.stone++;if(r.type==='coconut')player.coconut++;updateHud();say('Recogiste: '+r.label);saveGame()}
 function eat(){if(player.coconut>0){player.coconut--;player.hunger=Math.min(100,player.hunger+24);player.thirst=Math.min(100,player.thirst+8);say('Comiste un coco.');updateHud();saveGame()}else say('No tenés cocos. Buscá en la playa o bajo las palmeras.')}
@@ -207,7 +222,7 @@ function renderRecipes(){
  host.querySelectorAll('button[data-recipe]').forEach(b=>b.onclick=()=>craft(b.dataset.recipe));
 }
 // Crea el objeto en el mundo SIN cobrar materiales (se usa al construir y al cargar la partida)
-function buildObject(id,x,z){
+function buildObject(id,x,z,store){
  const g=new THREE.Group();g.position.set(x,0,z);
  if(id==='campfire'){
   for(let i=0;i<7;i++){const a=i/7*Math.PI*2;const stone=new THREE.Mesh(new THREE.DodecahedronGeometry(.28,0),rockMat);stone.position.set(Math.cos(a)*.55,.22,Math.sin(a)*.55);g.add(stone)}
@@ -219,24 +234,57 @@ function buildObject(id,x,z){
   const box=new THREE.Mesh(new THREE.BoxGeometry(1.1,.8,.8),wood);box.position.y=.4;g.add(box);
   const lid=new THREE.Mesh(new THREE.BoxGeometry(1.16,.12,.86),trunkMat);lid.position.y=.86;g.add(lid);
  }
- g.userData.recipe=id;scene.add(g);builtObjects.push(g);obstacles.push({x,z,r:id==='shelter'?1.05:.7});
+ g.userData.recipe=id;if(id==='crate')g.userData.store=Object.assign({wood:0,stone:0,coconut:0},store||{});scene.add(g);builtObjects.push(g);obstacles.push({x,z,r:id==='shelter'?1.05:.7});
  return g;
 }
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const randomLoot=()=>({wood:ri(0,4),stone:ri(0,3),coconut:ri(1,4)});
 function craft(id){
  const r=recipes.find(x=>x.id===id);if(!r||!canCraft(r)){say('No tenés suficientes materiales.');return}
  for(const [k,v] of Object.entries(r.cost))player[k]-=v;
  if(id==='canteen'){player.canteen=1;updateHud();saveGame();renderRecipes();say('Fabricaste la cantimplora. Llenala en el manantial con RECOGER.');return}
- buildObject(id,player.x-Math.sin(player.yaw)*3,player.z-Math.cos(player.yaw)*3);
- updateHud();saveGame();renderRecipes();say('¡Construiste '+r.name+'!');
+ buildObject(id,player.x-Math.sin(player.yaw)*3,player.z-Math.cos(player.yaw)*3,id==='crate'?randomLoot():undefined);
+ updateHud();saveGame();renderRecipes();say('¡Construiste '+r.name+'!'+(id==='crate'?' Tiene suministros adentro.':''));
 }
 
+const cratePanel=document.getElementById('cratePanel'),openBtn=document.getElementById('openCrate');let curCrate=null;
+const crateItems=[['wood','🪵 Madera'],['stone','🪨 Piedra'],['coconut','🥥 Coco']];
+function nearCrate(){let b=null,bd=2.8;for(const g of builtObjects){if(g.userData.recipe!=='crate')continue;const d=Math.hypot(g.position.x-player.x,g.position.z-player.z);if(d<bd){bd=d;b=g}}return b}
+function renderCrate(){const st=curCrate.userData.store,h=document.getElementById('crateRows');
+ h.innerHTML=crateItems.map(([k,n])=>`<div class="recipe"><div><b>${n}</b><br><span class="small">Mochila: ${player[k]} · Caja: ${st[k]}</span></div><div style="display:flex;gap:6px"><button data-put="${k}" ${player[k]?'':'disabled'}>GUARDAR</button><button data-take="${k}" ${st[k]?'':'disabled'}>SACAR</button></div></div>`).join('');
+ h.querySelectorAll('[data-put]').forEach(b=>b.onclick=()=>{const k=b.dataset.put;st[k]+=player[k];player[k]=0;updateHud();saveGame();renderCrate()});
+ h.querySelectorAll('[data-take]').forEach(b=>b.onclick=()=>{const k=b.dataset.take;player[k]+=st[k];st[k]=0;updateHud();saveGame();renderCrate()})}
+function openCrate(){const c=nearCrate();if(!c){say('No hay ninguna caja cerca.');return}curCrate=c;renderCrate();cratePanel.style.display='flex'}
+openBtn.onclick=openCrate;document.getElementById('crateClose').onclick=()=>cratePanel.style.display='none';
+cratePanel.addEventListener('pointerdown',e=>{if(e.target===cratePanel)cratePanel.style.display='none'});
 document.getElementById('pause').onclick=()=>{paused=!paused;document.getElementById('pause').textContent=paused?'▶':'Ⅱ';say(paused?'Juego pausado':'Seguimos explorando')};
 document.getElementById('restart').onclick=()=>{try{localStorage.removeItem(SAVE_KEY)}catch(e){}location.reload()};
-const saveData=loadGame();const hadSave=!!saveData;
-if(saveData)(saveData.built||[]).forEach(b=>{if(recipes.some(r=>r.id===b.id)&&Number.isFinite(b.x)&&Number.isFinite(b.z))buildObject(b.id,b.x,b.z)});
-if(hadSave)document.getElementById('startCard').querySelector('p').textContent='Encontramos tu partida guardada. Podés continuar explorando la isla.';
-document.getElementById('startBtn').textContent=hadSave?'CONTINUAR PARTIDA':'COMENZAR A SOBREVIVIR';
-document.getElementById('startBtn').onclick=()=>{document.getElementById('start').style.display='none';running=true;last=performance.now();say(hadSave?'Partida recuperada. ¡A seguir sobreviviendo!':'Explorá la isla. El manantial turquesa te dará agua potable.');};
+const PKEY='isla_profiles';
+const getProfiles=()=>{try{return JSON.parse(localStorage.getItem(PKEY))||[]}catch(e){return[]}};
+const setProfiles=a=>{try{localStorage.setItem(PKEY,JSON.stringify(a))}catch(e){}};
+const slot=n=>'isla_save_v3_'+n;
+try{const old=localStorage.getItem('isla_supervivencia_save_v3');if(old&&!getProfiles().length){localStorage.setItem(slot('Jugador'),old);setProfiles(['Jugador']);localStorage.removeItem('isla_supervivencia_save_v3')}}catch(e){}
+function renderProfiles(){
+ const h=document.getElementById('profileList'),ps=getProfiles();
+ h.innerHTML=ps.map(n=>{let info='Partida nueva';try{const d=JSON.parse(localStorage.getItem(slot(n)));if(d&&d.player&&d.player.health>0)info='Día '+(Math.floor((8+Math.floor((d.elapsed||0)*2.2/60))/24)+1)+' · partida guardada'}catch(e){}
+  return `<div class="recipe"><div style="text-align:left"><b>👤 ${n}</b><br><span class="small">${info}</span></div><div style="display:flex;gap:6px"><button data-play="${n}">JUGAR</button><button data-del="${n}" style="background:#d9776f">🗑</button></div></div>`}).join('');
+ h.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>startGame(b.dataset.play));
+ h.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const n=b.dataset.del;if(confirm('¿Borrar el perfil '+n+' y su partida?')){try{localStorage.removeItem(slot(n))}catch(e){}setProfiles(getProfiles().filter(x=>x!==n));renderProfiles()}});
+}
+function startGame(name){
+ SAVE_KEY=slot(name);const sd=loadGame();
+ if(sd)(sd.built||[]).forEach(b=>{if(recipes.some(r=>r.id===b.id)&&Number.isFinite(b.x)&&Number.isFinite(b.z))buildObject(b.id,b.x,b.z,b.store)});
+ document.getElementById('start').style.display='none';running=true;last=performance.now();
+ say(sd?'Hola de nuevo, '+name+'. ¡A seguir sobreviviendo!':'Explorá la isla, '+name+'. El manantial turquesa te dará agua potable.');
+}
+document.getElementById('startBtn').onclick=()=>{
+ const err=document.getElementById('nameErr'),name=document.getElementById('newName').value.replace(/[^\p{L}\p{N} _-]/gu,'').trim().slice(0,14),ps=getProfiles();
+ if(!name){err.textContent='Escribí un nombre para tu perfil.';return}
+ if(ps.some(x=>x.toLowerCase()===name.toLowerCase())){err.textContent='Ese perfil ya existe. Tocá JUGAR en la lista.';return}
+ setProfiles([...ps,name]);startGame(name);
+};
+document.getElementById('exitBtn').onclick=()=>{saveGame();location.reload()};
+renderProfiles();
 const area=document.getElementById('stickArea'),knob=document.getElementById('stick');let joy={x:0,y:0},joyId=null;
 function setJoy(e){const r=area.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,len=Math.hypot(dx,dy),max=45,s=Math.min(1,max/(len||1));joy.x=dx*s/max;joy.y=dy*s/max;knob.style.transform=`translate(${joy.x*45}px,${joy.y*45}px)`}
 area.addEventListener('pointerdown',e=>{joyId=e.pointerId;area.setPointerCapture(joyId);setJoy(e)});area.addEventListener('pointermove',e=>{if(e.pointerId===joyId)setJoy(e)});function resetJoy(){joyId=null;joy={x:0,y:0};knob.style.transform='translate(0,0)'}area.addEventListener('pointerup',resetJoy);area.addEventListener('pointercancel',resetJoy);
@@ -248,8 +296,9 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-
  let vx=(fx*forward+rx*side)*speed,vz=(fz*forward+rz*side)*speed;const mag=Math.hypot(vx,vz);if(mag>speed){vx*=speed/mag;vz*=speed/mag}
  let nx=player.x+vx*dt,nz=player.z+vz*dt;
  const clearAt=(x,z)=>Math.hypot(x,z)<R+.8&&!obstacles.some(o=>(!o.res||o.res.active)&&Math.hypot(x-o.x,z-o.z)<o.r+.48);
- if(clearAt(nx,player.z))player.x=nx;
- if(clearAt(player.x,nz))player.z=nz;
+ player.x=nx;player.z=nz;
+ for(let it=0;it<3;it++){for(const o of obstacles){if(o.res&&!o.res.active)continue;const dx=player.x-o.x,dz=player.z-o.z,mn=o.r+.48,dd=Math.hypot(dx,dz);if(dd<mn){if(dd<.001){player.x+=mn;continue}player.x=o.x+dx/dd*mn;player.z=o.z+dz/dd*mn}}}
+ const pr=Math.hypot(player.x,player.z);if(pr>R+.8){player.x*=(R+.8)/pr;player.z*=(R+.8)/pr}
  player.vy-=14*dt;camera.position.y+=player.vy*dt;if(camera.position.y<1.7){camera.position.y=1.7;player.vy=0;player.onGround=true}
  camera.position.x=player.x;camera.position.z=player.z;camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
  player.hunger=Math.max(0,player.hunger-dt*.11);player.thirst=Math.max(0,player.thirst-dt*.17);if(player.hunger===0||player.thirst===0)player.health=Math.max(0,player.health-dt*.55);
@@ -261,7 +310,7 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-
  const nl=raining?'🌧️ Lluvia':(d>.05?'☀️ Despejado':'🌙 Noche despejada');if(nl!==wl){wl=nl;document.getElementById('weather').textContent=nl}
  sun.intensity=(.05+2.15*d)*wet;hemi.intensity=(.35+1.45*d)*wet;
  scene.background.setHSL(.53,.38-.26*rainK,(.05+.45*d)*(1-.3*rainK));scene.fog.color.copy(scene.background);scene.fog.near=60-45*rainK;scene.fog.far=170-100*rainK;
- rain.visible=rainK>.02;rain.material.opacity=.5*rainK;updateRain(dt);
+ openBtn.style.display=nearCrate()?'block':'none';rain.visible=rainK>.02;rain.material.opacity=.5*rainK;updateRain(dt);
  updateHud();
  }
  if(messageTimer>0){messageTimer-=dt;if(messageTimer<=0)document.getElementById('message').style.opacity=0}
