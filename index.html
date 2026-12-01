@@ -15,11 +15,23 @@ canvas{display:block}#game{position:fixed;inset:0}
 .stat{display:grid;grid-template-columns:47px 1fr 27px;gap:6px;align-items:center;margin:5px 0}
 .track{height:7px;background:#ffffff26;border-radius:10px;overflow:hidden}.fill{height:100%;width:100%;border-radius:10px;background:#63d49a}
 #topright{position:absolute;right:10px;top:max(10px,env(safe-area-inset-top));text-align:right;font-size:12px}
-#inventory{position:absolute;left:10px;bottom:max(12px,env(safe-area-inset-bottom));font-size:12px;min-width:145px}
+#inventory{position:absolute;left:12px;top:145px;font-size:12px;min-width:145px;max-width:180px;pointer-events:auto}
+#bagToggle{position:absolute;left:12px;top:145px;pointer-events:auto;background:#0a2029e8;border:1px solid #ffffff66;color:white;border-radius:12px;padding:11px 14px;font-weight:800;font-size:12px}
+#inventory.hidden{display:none}
+#inventoryHead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+#bagClose{background:transparent;color:white;border:0;font-size:18px;padding:0 4px}
+#craftPanel{position:fixed;z-index:8;inset:0;background:#031219b8;display:none;align-items:center;justify-content:center;padding:16px}
+#craftCard{width:min(440px,100%);max-height:85vh;overflow:auto;background:#102a31f5;border:1px solid #ffffff40;border-radius:18px;padding:18px;box-shadow:0 18px 50px #0009}
+.recipe{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #ffffff20;font-size:13px}
+.recipe button{background:#65c891;border:0;border-radius:10px;padding:9px 12px;color:#08251c;font-weight:800}
+.recipe button:disabled{opacity:.4}
+#craftClose{float:right;background:transparent;color:white;border:0;font-size:22px}
+#bagActions{display:flex;gap:7px;margin-top:9px;flex-wrap:wrap}
+#bagActions button{background:#234b46;color:white;border:1px solid #ffffff35;border-radius:9px;padding:7px 9px;font-size:11px;font-weight:800}
 #message{position:absolute;left:50%;top:24%;transform:translateX(-50%);padding:9px 14px;background:var(--glass);border:1px solid var(--line);border-radius:12px;font-size:13px;text-align:center;max-width:80%;opacity:0;transition:opacity .2s}
 #crosshair{position:absolute;left:50%;top:50%;width:8px;height:8px;transform:translate(-50%,-50%);border:1px solid #fff;border-radius:50%;opacity:.85}
 #controls{position:absolute;inset:0;pointer-events:none}
-#stickArea{position:absolute;left:18px;bottom:25px;width:142px;height:142px;border-radius:50%;background:#ffffff12;border:1px solid #ffffff35;pointer-events:auto;touch-action:none}
+#stickArea{position:absolute;left:18px;bottom:22px;width:142px;height:142px;border-radius:50%;background:#ffffff12;border:1px solid #ffffff35;pointer-events:auto;touch-action:none}
 #stick{position:absolute;left:45px;top:45px;width:52px;height:52px;border-radius:50%;background:#ffffff55;border:1px solid #ffffff90;box-shadow:0 3px 12px #0006}
 .actions{position:absolute;right:15px;bottom:25px;display:grid;grid-template-columns:repeat(2,64px);gap:9px;pointer-events:auto}
 .action{width:64px;height:56px;border-radius:15px;border:1px solid #ffffff55;background:#0a2029c9;color:white;font-weight:700;font-size:11px;touch-action:manipulation}
@@ -31,6 +43,7 @@ h1{font-size:34px;letter-spacing:5px;margin:0 0 4px}#startCard p{color:#d3e3df;l
 #startBtn{border:0;border-radius:14px;padding:14px 24px;background:#64c58f;color:#08251c;font-weight:900;font-size:16px;width:100%;margin-top:10px}
 .small{font-size:11px;color:#b9cfca}
 #pause{position:absolute;right:10px;top:80px;pointer-events:auto;background:#0a2029c9;border:1px solid #ffffff55;color:white;border-radius:10px;padding:8px 12px}
+@media (max-height:520px) and (orientation:landscape){#stats{transform:scale(.86);transform-origin:top left}#inventory,#bagToggle{top:132px}#stickArea{width:118px;height:118px;left:14px;bottom:14px}#stick{left:33px;top:33px;width:50px;height:50px}.actions{right:12px;bottom:14px}.action{width:60px;height:52px}#lookHint{bottom:140px}}
 @media (orientation:portrait){#rotate{display:block}}#rotate{display:none;position:fixed;inset:0;background:#071a21eF;z-index:4;text-align:center;padding:30vh 20px 0;font-weight:700}
 </style>
 </head>
@@ -44,7 +57,12 @@ h1{font-size:34px;letter-spacing:5px;margin:0 0 4px}#startCard p{color:#d3e3df;l
     <div class="stat"><span>Sed</span><div class="track"><div id="thirst" class="fill"></div></div><b id="thirstN">100</b></div>
   </div>
   <div id="topright" class="panel"><div id="day">DÍA 1 · 08:00</div><div id="weather">☀️ Despejado</div></div>
-  <div id="inventory" class="panel"><b>MOCHILA</b><div id="items">🪵 0 &nbsp; 🪨 0<br>🥥 0 &nbsp; 💧 0</div></div>
+  <button id="bagToggle">🎒 MOCHILA</button>
+  <div id="inventory" class="panel hidden">
+    <div id="inventoryHead"><b>MOCHILA</b><button id="bagClose" aria-label="Cerrar mochila">×</button></div>
+    <div id="items">🪵 0 &nbsp; 🪨 0<br>🥥 0 &nbsp; 💧 0</div>
+    <div id="bagActions"><button id="openCraft">🔨 CONSTRUIR</button></div>
+  </div>
   <div id="message"></div><div id="crosshair"></div>
   <div id="controls">
     <div id="stickArea"><div id="stick"></div></div>
@@ -59,10 +77,11 @@ h1{font-size:34px;letter-spacing:5px;margin:0 0 4px}#startCard p{color:#d3e3df;l
   </div>
 </div>
 <div id="rotate">↻<br>Para jugar mejor, girá el celular en horizontal</div>
+<div id="craftPanel"><div id="craftCard"><button id="craftClose">×</button><h2>Construcción</h2><p class="small">Usá los recursos de tu mochila para fabricar objetos en la isla.</p><div id="recipes"></div></div></div>
 <div id="start"><div id="startCard">
   <div class="small">PROTOTIPO JUGABLE · ANDROID</div><h1>ISLA</h1><div style="letter-spacing:4px;color:#9ddbb8;font-size:12px">SUPERVIVENCIA</div>
   <p>Despertaste en una isla después de un naufragio. Explorá la playa, buscá recursos y mantenete con vida.</p>
-  <p><b>Controles:</b> joystick para caminar · deslizar para mirar · botones para interactuar.</p>
+  <p><b>Controles:</b> joystick para caminar · deslizar para mirar · mochila para construir con recursos.</p>
   <button id="startBtn">COMENZAR A SOBREVIVIR</button>
   <div class="small" style="margin-top:12px">Recomendado: jugar en horizontal</div>
 </div></div>
@@ -85,7 +104,7 @@ const water=new THREE.Mesh(new THREE.PlaneGeometry(220,220),new THREE.MeshStanda
 // island terrain: broad sandy beach ring and raised green center
 const island=new THREE.Mesh(new THREE.CylinderGeometry(33,38,3.2,64,1),sand);island.position.y=-1.7;island.receiveShadow=true;scene.add(island);
 const inland=new THREE.Mesh(new THREE.CylinderGeometry(23,26,2.3,48,1),grass);inland.position.y=-.1;inland.receiveShadow=true;scene.add(inland);
-const mound=new THREE.Mesh(new THREE.SphereGeometry(19,32,18),grass);mound.scale.y=.18;mound.position.y=.65;scene.add(mound);
+const mound=new THREE.Mesh(new THREE.SphereGeometry(19,32,18),grass);mound.scale.y=.055;mound.position.y=.55;scene.add(mound);
 // beach patches
 for(let i=0;i<20;i++){const a=i/20*Math.PI*2;const p=new THREE.Mesh(new THREE.CircleGeometry(4+Math.random()*3,16),sand);p.rotation.x=-Math.PI/2;p.position.set(Math.cos(a)*26,.02,Math.sin(a)*26);scene.add(p)}
 // freshwater spring: a visible landmark and a reliable source of drinking water
@@ -127,7 +146,7 @@ function say(t){const e=document.getElementById('message');e.textContent=t;e.sty
 const SAVE_KEY='isla_supervivencia_save_v1';
 function saveGame(){
  try{
-  const data={player:{x:player.x,z:player.z,yaw:player.yaw,pitch:player.pitch,health:player.health,hunger:player.hunger,thirst:player.thirst,wood:player.wood,stone:player.stone,coconut:player.coconut,water:player.water},elapsed,resources:resources.map(r=>r.active)};
+  const data={player:{x:player.x,z:player.z,yaw:player.yaw,pitch:player.pitch,health:player.health,hunger:player.hunger,thirst:player.thirst,wood:player.wood,stone:player.stone,coconut:player.coconut,water:player.water},elapsed,resources:resources.map(r=>r.active),built:builtObjects.map(g=>({x:g.position.x,z:g.position.z,id:g.userData.recipe||'crate'}))};
   localStorage.setItem(SAVE_KEY,JSON.stringify(data));
  }catch(err){/* El juego sigue funcionando aunque el navegador bloquee el almacenamiento. */}
 }
@@ -136,6 +155,7 @@ function loadGame(){
   const raw=localStorage.getItem(SAVE_KEY);if(!raw)return false;
   const data=JSON.parse(raw);if(!data||!data.player||!Array.isArray(data.resources))return false;
   for(const k of Object.keys(data.player)){if(k in player&&Number.isFinite(data.player[k]))player[k]=data.player[k]}
+  if(Math.hypot(player.x,player.z)>30){player.x=0;player.z=5}
   elapsed=Number.isFinite(data.elapsed)?Math.max(0,data.elapsed):0;
   resources.forEach((r,i)=>{if(data.resources[i]===false){r.active=false;r.mesh.visible=false}});
   camera.position.set(player.x,1.7,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
@@ -153,8 +173,56 @@ function drink(){
 }
 document.getElementById('collect').onclick=collect;document.getElementById('eat').onclick=eat;document.getElementById('drink').onclick=drink;
 document.getElementById('jump').onclick=()=>{if(player.onGround){player.vy=5.5;player.onGround=false}};
+
+// Mochila desplegable y sistema inicial de construcción.
+const bag=document.getElementById('inventory'),bagToggle=document.getElementById('bagToggle'),craftPanel=document.getElementById('craftPanel');
+bagToggle.onclick=()=>{bag.classList.toggle('hidden');bagToggle.style.display=bag.classList.contains('hidden')?'block':'none'};
+document.getElementById('bagClose').onclick=()=>{bag.classList.add('hidden');bagToggle.style.display='block'};
+document.getElementById('openCraft').onclick=()=>{renderRecipes();craftPanel.style.display='flex'};
+document.getElementById('craftClose').onclick=()=>craftPanel.style.display='none';
+craftPanel.addEventListener('pointerdown',e=>{if(e.target===craftPanel)craftPanel.style.display='none'});
+const builtObjects=[];
+const recipes=[
+ {id:'campfire',name:'🔥 Fogata',cost:{wood:4,stone:3},desc:'Una fogata para iluminar el campamento.'},
+ {id:'shelter',name:'⛺ Refugio',cost:{wood:8,stone:2},desc:'Un refugio sencillo para tu campamento.'},
+ {id:'crate',name:'📦 Caja de suministros',cost:{wood:5,stone:1},desc:'Una caja para marcar tu zona de campamento.'}
+];
+function canCraft(r){return Object.entries(r.cost).every(([k,v])=>player[k]>=v)}
+function renderRecipes(){
+ const host=document.getElementById('recipes');
+ host.innerHTML=recipes.map(r=>`<div class="recipe"><div><b>${r.name}</b><br><span class="small">${r.desc}<br>🪵 ${r.cost.wood||0} · 🪨 ${r.cost.stone||0}</span></div><button data-recipe="${r.id}" ${canCraft(r)?'':'disabled'}>CONSTRUIR</button></div>`).join('');
+ host.querySelectorAll('button[data-recipe]').forEach(b=>b.onclick=()=>craft(b.dataset.recipe));
+}
+function craft(id){
+ const r=recipes.find(x=>x.id===id);if(!r||!canCraft(r)){say('No tenés suficientes materiales.');return}
+ for(const [k,v] of Object.entries(r.cost))player[k]-=v;
+ const x=player.x-Math.sin(player.yaw)*3,z=player.z-Math.cos(player.yaw)*3;
+ const g=new THREE.Group();g.position.set(x,0,z);
+ if(id==='campfire'){
+  for(let i=0;i<7;i++){const a=i/7*Math.PI*2;const stone=new THREE.Mesh(new THREE.DodecahedronGeometry(.28,0),rockMat);stone.position.set(Math.cos(a)*.55,.22,Math.sin(a)*.55);g.add(stone)}
+  const flame=new THREE.Mesh(new THREE.ConeGeometry(.28,.85,7),new THREE.MeshStandardMaterial({color:0xff8b32,emissive:0xff4b08,emissiveIntensity:1.1}));flame.position.y=.65;g.add(flame);
+ }else if(id==='shelter'){
+  const frameMat=trunkMat;
+  for(const side of [-1,1]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,2.1,6),frameMat);post.position.set(side*.9,1.05,0);post.rotation.z=side*.18;g.add(post)}
+  const roof=new THREE.Mesh(new THREE.ConeGeometry(1.55,1.35,4),mat(0x8a6944));roof.position.y=2.05;roof.rotation.y=Math.PI/4;g.add(roof);
+ }else{
+  const box=new THREE.Mesh(new THREE.BoxGeometry(1.1,.8,.8),wood);box.position.y=.4;g.add(box);
+  const lid=new THREE.Mesh(new THREE.BoxGeometry(1.16,.12,.86),trunkMat);lid.position.y=.86;g.add(lid);
+ }
+ g.userData.recipe=id;scene.add(g);builtObjects.push(g);obstacles.push({x,z,r:id==='shelter'?1.05:.7});
+ updateHud();saveGame();renderRecipes();say('¡Construiste '+r.name+'!');
+}
+
 document.getElementById('pause').onclick=()=>{paused=!paused;document.getElementById('pause').textContent=paused?'▶':'Ⅱ';say(paused?'Juego pausado':'Seguimos explorando')};
 const hadSave=loadGame();
+if(hadSave){
+ try{
+  const saved=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');
+  (saved.built||[]).forEach(b=>{const recipe=recipes.find(r=>r.id===b.id);if(!recipe)return;const oldX=player.x,oldZ=player.z;player.x=b.x+Math.sin(player.yaw)*3;player.z=b.z+Math.cos(player.yaw)*3;const before=builtObjects.length;craft(recipe.id);if(builtObjects[before]){builtObjects[before].position.set(b.x,0,b.z)}player.x=oldX;player.z=oldZ;});
+  // Restore materials exactly as saved, because recreating visuals must not charge the recipe again.
+  const savedPlayer=saved.player||{};for(const k of ['wood','stone','coconut','water'])if(Number.isFinite(savedPlayer[k]))player[k]=savedPlayer[k];updateHud();
+ }catch(e){}
+}
 if(hadSave)document.getElementById('startCard').querySelector('p').textContent='Encontramos tu partida guardada. Podés continuar explorando la isla.';
 document.getElementById('startBtn').textContent=hadSave?'CONTINUAR PARTIDA':'COMENZAR A SOBREVIVIR';
 document.getElementById('startBtn').onclick=()=>{document.getElementById('start').style.display='none';running=true;last=performance.now();say(hadSave?'Partida recuperada. ¡A seguir sobreviviendo!':'Explorá la isla. El manantial turquesa te dará agua potable.');};
@@ -170,7 +238,11 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-
  elapsed+=dt;saveClock+=dt;if(saveClock>=8){saveClock=0;saveGame()}const forward=-(joy.y||((keys.w||keys.arrowup)?1:0)-((keys.s||keys.arrowdown)?1:0));const side=joy.x||((keys.d||keys.arrowright)?1:0)-((keys.a||keys.arrowleft)?1:0);
  const speed=4.2;const fx=-Math.sin(player.yaw),fz=-Math.cos(player.yaw),rx=Math.cos(player.yaw),rz=-Math.sin(player.yaw);
  let vx=(fx*forward+rx*side)*speed,vz=(fz*forward+rz*side)*speed;const mag=Math.hypot(vx,vz);if(mag>speed){vx*=speed/mag;vz*=speed/mag}
- let nx=player.x+vx*dt,nz=player.z+vz*dt;const radial=Math.hypot(nx,nz);if(radial<31){player.x=nx;player.z=nz}
+ let nx=player.x+vx*dt,nz=player.z+vz*dt;
+ const clearAt=(x,z)=>Math.hypot(x,z)<30.8&&!obstacles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+.48);
+ // Resolve axes independently: this prevents walking through rocks/palms and allows sliding along them.
+ if(clearAt(nx,player.z))player.x=nx;
+ if(clearAt(player.x,nz))player.z=nz;
  player.vy-=14*dt;camera.position.y+=player.vy*dt;if(camera.position.y<1.7){camera.position.y=1.7;player.vy=0;player.onGround=true}
  camera.position.x=player.x;camera.position.z=player.z;camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
  player.hunger=Math.max(0,player.hunger-dt*.11);player.thirst=Math.max(0,player.thirst-dt*.17);if(player.hunger===0||player.thirst===0)player.health=Math.max(0,player.health-dt*.55);
