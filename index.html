@@ -1,345 +1,155 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Mi Restaurante 3D - Cocina y clientes</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#102b35">
+<title>ISLA — Supervivencia</title>
 <style>
-:root{--gold:#f5c76b;--dark:#111a20;--panel:#1b2931;--muted:#a9bbc2}
-*{box-sizing:border-box}body{margin:0;background:#10191e;color:#f4f1e9;font-family:system-ui,Segoe UI,sans-serif}
-header{height:auto;min-height:68px;padding:12px 18px;background:#17252c;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid #34454c}
-h1{font-size:20px;margin:0}h1 span{color:var(--gold)}.stats{display:flex;gap:10px;flex-wrap:wrap}.stat{background:#24353e;padding:8px 12px;border-radius:10px;font-size:13px}.stat b{color:var(--gold);margin-left:5px}
-main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;padding:14px;max-width:1500px;margin:auto}
-#sceneWrap{position:relative;min-height:500px;height:calc(100vh - 110px);max-height:850px;background:#25343a;border-radius:16px;overflow:hidden;border:1px solid #35464d}
-#scene{width:100%;height:100%;display:block;touch-action:none}
-.hint{position:absolute;left:14px;top:14px;background:#111a20d9;padding:9px 12px;border-radius:9px;font-size:12px;color:#d9e2e2;pointer-events:none;max-width:calc(100% - 28px)}
-#movePad{position:absolute;left:18px;bottom:18px;width:116px;height:116px;border-radius:50%;background:#111a20a8;border:2px solid #ffffff55;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none}
-#moveStick{width:48px;height:48px;border-radius:50%;background:#f5c76b;border:3px solid #fff8;box-shadow:0 3px 12px #0008;pointer-events:none}
-#playerPrompt{position:absolute;right:14px;bottom:18px;background:#111a20df;color:#f5c76b;padding:10px 12px;border-radius:10px;font-size:12px;max-width:52%;text-align:center;pointer-events:none}
-@media(min-width:851px){#movePad{width:104px;height:104px}#moveStick{width:44px;height:44px}}
-
-.panel{background:var(--panel);border:1px solid #35464d;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
-.panel h2{font-size:17px;margin:0}.muted{color:var(--muted);font-size:13px;line-height:1.45}
-button{border:0;border-radius:10px;padding:12px;background:var(--gold);color:#211b10;font-weight:750;font-size:14px;cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}.secondary{background:#31444d;color:#f4f1e9}.menuItem{display:flex;justify-content:space-between;gap:8px;padding:10px;background:#24353e;border-radius:9px;font-size:13px}.menuItem strong{color:var(--gold)}
-#log{font-size:12px;color:#c5d1d4;line-height:1.55;min-height:85px;max-height:140px;overflow:auto;background:#142128;padding:10px;border-radius:10px}
-.progress{height:8px;background:#34464e;border-radius:99px;overflow:hidden}.progress span{display:block;height:100%;width:100%;background:#83c98b}
-@media(max-width:850px){main{grid-template-columns:1fr;padding:9px}#sceneWrap{height:52vh;min-height:330px}.panel{display:grid;grid-template-columns:1fr 1fr}.panel h2,.panel .muted,#log{grid-column:1/-1}.panel button{width:100%}}
-@media(max-width:480px){.panel{display:flex}header{align-items:flex-start}.stat{font-size:12px;padding:7px 9px}}
+:root{--glass:rgba(7,20,25,.72);--line:rgba(255,255,255,.18);--white:#f4f8f5}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#102b35;color:var(--white);font-family:system-ui,-apple-system,Segoe UI,sans-serif;touch-action:none}
+canvas{display:block}#game{position:fixed;inset:0}
+#hud{position:fixed;inset:0;pointer-events:none}
+.panel{background:var(--glass);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(8px);padding:10px 12px}
+#stats{position:absolute;top:max(10px,env(safe-area-inset-top));left:10px;width:178px;font-size:12px}
+.stat{display:grid;grid-template-columns:47px 1fr 27px;gap:6px;align-items:center;margin:5px 0}
+.track{height:7px;background:#ffffff26;border-radius:10px;overflow:hidden}.fill{height:100%;width:100%;border-radius:10px;background:#63d49a}
+#topright{position:absolute;right:10px;top:max(10px,env(safe-area-inset-top));text-align:right;font-size:12px}
+#inventory{position:absolute;left:10px;bottom:max(12px,env(safe-area-inset-bottom));font-size:12px;min-width:145px}
+#message{position:absolute;left:50%;top:24%;transform:translateX(-50%);padding:9px 14px;background:var(--glass);border:1px solid var(--line);border-radius:12px;font-size:13px;text-align:center;max-width:80%;opacity:0;transition:opacity .2s}
+#crosshair{position:absolute;left:50%;top:50%;width:8px;height:8px;transform:translate(-50%,-50%);border:1px solid #fff;border-radius:50%;opacity:.85}
+#controls{position:absolute;inset:0;pointer-events:none}
+#stickArea{position:absolute;left:18px;bottom:25px;width:142px;height:142px;border-radius:50%;background:#ffffff12;border:1px solid #ffffff35;pointer-events:auto;touch-action:none}
+#stick{position:absolute;left:45px;top:45px;width:52px;height:52px;border-radius:50%;background:#ffffff55;border:1px solid #ffffff90;box-shadow:0 3px 12px #0006}
+.actions{position:absolute;right:15px;bottom:25px;display:grid;grid-template-columns:repeat(2,64px);gap:9px;pointer-events:auto}
+.action{width:64px;height:56px;border-radius:15px;border:1px solid #ffffff55;background:#0a2029c9;color:white;font-weight:700;font-size:11px;touch-action:manipulation}
+.action:active{background:#34785f}
+#lookHint{position:absolute;right:16px;bottom:158px;font-size:10px;color:#fff9;text-align:right}
+#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(#061820bb,#061820e8);z-index:5;padding:20px}
+#startCard{max-width:420px;width:100%;text-align:center;background:#102a31ed;border:1px solid #ffffff35;border-radius:22px;padding:24px;box-shadow:0 20px 60px #0008}
+h1{font-size:34px;letter-spacing:5px;margin:0 0 4px}#startCard p{color:#d3e3df;line-height:1.5;font-size:14px}
+#startBtn{border:0;border-radius:14px;padding:14px 24px;background:#64c58f;color:#08251c;font-weight:900;font-size:16px;width:100%;margin-top:10px}
+.small{font-size:11px;color:#b9cfca}
+#pause{position:absolute;right:10px;top:80px;pointer-events:auto;background:#0a2029c9;border:1px solid #ffffff55;color:white;border-radius:10px;padding:8px 12px}
+@media (orientation:portrait){#rotate{display:block}}#rotate{display:none;position:fixed;inset:0;background:#071a21eF;z-index:4;text-align:center;padding:30vh 20px 0;font-weight:700}
 </style>
 </head>
 <body>
-<header>
-  <h1>🍽️ <span>Mi Restaurante</span> <small style="font-size:11px;color:#a9bbc2;font-weight:400">— Día 1</small></h1>
-  <div class="stats">
-    <div class="stat">💵 Caja <b id="money">$500</b></div>
-    <div class="stat">⭐ Reputación <b id="rep">50</b></div>
-    <div class="stat">👥 Clientes <b id="customers">0</b></div>
+<div id="game"></div>
+<div id="hud">
+  <div id="stats" class="panel">
+    <div style="font-weight:800;letter-spacing:1px;margin-bottom:7px">SUPERVIVENCIA</div>
+    <div class="stat"><span>Salud</span><div class="track"><div id="health" class="fill"></div></div><b id="healthN">100</b></div>
+    <div class="stat"><span>Hambre</span><div class="track"><div id="hunger" class="fill"></div></div><b id="hungerN">100</b></div>
+    <div class="stat"><span>Sed</span><div class="track"><div id="thirst" class="fill"></div></div><b id="thirstN">100</b></div>
   </div>
-</header>
-<main>
-  <section id="sceneWrap">
-    <canvas id="scene"></canvas>
-    <div id="loadError" style="display:none;position:absolute;inset:12px 12px auto;background:#552b2b;color:#fff;padding:12px;border-radius:10px;font-size:13px;z-index:2">No se pudo cargar el motor 3D. Revisá tu conexión a Internet y recargá la página.</div>
-    <div class="hint" id="controlHint">Movete con WASD o flechas · En celular usá el joystick</div>
-    <div id="movePad" aria-label="Joystick de movimiento">
-      <div id="moveStick"></div>
+  <div id="topright" class="panel"><div id="day">DÍA 1 · 08:00</div><div id="weather">☀️ Despejado</div></div>
+  <div id="inventory" class="panel"><b>MOCHILA</b><div id="items">🪵 0 &nbsp; 🪨 0<br>🥥 0 &nbsp; 💧 0</div></div>
+  <div id="message"></div><div id="crosshair"></div>
+  <div id="controls">
+    <div id="stickArea"><div id="stick"></div></div>
+    <div id="lookHint">Deslizá la pantalla<br>para mirar alrededor</div>
+    <div class="actions">
+      <button class="action" id="collect">RECOGER</button>
+      <button class="action" id="eat">COMER 🥥</button>
+      <button class="action" id="drink">BEBER 💧</button>
+      <button class="action" id="jump">SALTAR</button>
     </div>
-    <div id="playerPrompt">Acercate a la cocina o al cliente</div>
-  </section>
-  <aside class="panel">
-    <h2>Panel del restaurante</h2>
-    <div class="muted">Objetivo: recibí un cliente, mirá qué pidió, cociná en la estación de cocina y entregá el plato para cobrar.</div>
-    <div class="menuItem"><span>🍔 Hamburguesa</span><strong>$120</strong></div>
-    <div class="menuItem"><span>🍕 Pizza</span><strong>$150</strong></div>
-    <div class="menuItem"><span>🥤 Gaseosa</span><strong>$60</strong></div>
-    <div style="background:#142128;padding:12px;border-radius:10px;display:grid;gap:7px">
-      <b style="font-size:14px">🧾 Pedido del cliente</b>
-      <div id="orderText" class="muted">Todavía no hay pedidos. Abrí el restaurante para recibir clientes.</div>
-      <div id="orderStatus" style="font-size:12px;color:#f5c76b">Esperando apertura…</div>
-    </div>
-    <button id="openBtn">Abrir restaurante</button>
-    <button id="serveBtn" class="secondary" disabled>🍳 Cocinar pedido</button>
-    <button id="deliverBtn" class="secondary" disabled>🍽️ Entregar pedido</button>
-    <div id="cookProgressWrap" style="display:none">
-      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px"><span>Preparando en cocina</span><b id="cookPercent">0%</b></div>
-      <div class="progress"><span id="cookBar" style="width:0%;background:#f5c76b"></span></div>
-    </div>
-    <div class="muted" style="background:#142128;padding:10px;border-radius:10px"><b>Cómo jugar</b><br>1. Abrí el restaurante.<br>2. Movete con el joystick o WASD.<br>3. Acercate a la cocina para cocinar.<br>4. Acercate al cliente para entregar y cobrar.</div>
-    <button id="upgradeBtn" class="secondary">Mejorar el salón · $300</button>
-    <div>
-      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px"><span>Ánimo de los clientes</span><b id="mood">100%</b></div>
-      <div class="progress"><span id="moodBar"></span></div>
-    </div>
-    <div><b style="font-size:13px">Actividad</b><div id="log">Tu restaurante está listo. Abrí las puertas para recibir al primer cliente.</div></div>
-  </aside>
-</main>
+    <button id="pause">Ⅱ</button>
+  </div>
+</div>
+<div id="rotate">↻<br>Para jugar mejor, girá el celular en horizontal</div>
+<div id="start"><div id="startCard">
+  <div class="small">PROTOTIPO JUGABLE · ANDROID</div><h1>ISLA</h1><div style="letter-spacing:4px;color:#9ddbb8;font-size:12px">SUPERVIVENCIA</div>
+  <p>Despertaste en una isla después de un naufragio. Explorá la playa, buscá recursos y mantenete con vida.</p>
+  <p><b>Controles:</b> joystick para caminar · deslizar para mirar · botones para interactuar.</p>
+  <button id="startBtn">COMENZAR A SOBREVIVIR</button>
+  <div class="small" style="margin-top:12px">Recomendado: jugar en horizontal</div>
+</div></div>
 <script type="importmap">
-{
-  "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-  }
-}
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
 </script>
-<script>
-let money=500,rep=50,customers=0,mood=100,isOpen=false,upgrade=0;
-let currentOrder=null,prepared=false,cooking=false,cookTimer=null;
-window.gameIsOpen=false;
-window.orderActive=false;
-window.cookingNow=false;
-window.orderPrepared=false;
-window.playerProximity={kitchen:false,customer:false};
-const $=id=>document.getElementById(id);
-function say(message){
- const line=document.createElement('div');line.textContent=message;
- $('log').prepend(line);
-}
-function update(){
- $('money').textContent='$'+money;$('rep').textContent=rep;$('customers').textContent=customers;
- $('mood').textContent=mood+'%';$('moodBar').style.width=mood+'%';
-}
-const menu=[
- {name:'Hamburguesa',price:120,emoji:'🍔',time:4500},
- {name:'Pizza',price:150,emoji:'🍕',time:5500},
- {name:'Gaseosa',price:60,emoji:'🥤',time:1800}
-];
-function setCookProgress(value){
- $('cookProgressWrap').style.display='block';
- $('cookPercent').textContent=Math.round(value)+'%';
- $('cookBar').style.width=value+'%';
-}
-function clearCookProgress(){ $('cookProgressWrap').style.display='none';setCookProgress(0); }
-function newOrder(){
- currentOrder=menu[Math.floor(Math.random()*menu.length)];prepared=false;cooking=false;
- window.orderActive=true;window.cookingNow=false;window.orderPrepared=false;
- $('orderText').textContent=currentOrder.emoji+' '+currentOrder.name+' — $'+currentOrder.price;
- $('orderStatus').textContent='El cliente está esperando su pedido.';
- $('serveBtn').disabled=!window.playerProximity.kitchen;$('serveBtn').textContent=window.playerProximity.kitchen?'🍳 Cocinar pedido':'🍳 Acercate a la cocina';$('deliverBtn').disabled=true;
- clearCookProgress();
- window.customerVisible=true;
- if(window.setCustomerVisible)window.setCustomerVisible(true);
- say('Nuevo pedido: '+currentOrder.name+'.');
-}
-$('openBtn').onclick=()=>{
- if(!isOpen){
-  isOpen=true;window.gameIsOpen=true;$('openBtn').textContent='Cerrar restaurante';
-  $('orderStatus').textContent='Local abierto. ¡Llegó un cliente!';
-  say('Abriste el restaurante. Revisá el pedido y preparalo en la cocina.');
-  newOrder();
- }else{
-  isOpen=false;window.gameIsOpen=false;
-window.orderActive=false;
-window.cookingNow=false;
-window.orderPrepared=false;
-window.playerProximity={kitchen:false,customer:false};$('openBtn').textContent='Abrir restaurante';
-  if(cookTimer)clearInterval(cookTimer);cookTimer=null;cooking=false;
-  $('serveBtn').disabled=true;$('deliverBtn').disabled=true;
-  $('orderStatus').textContent='Restaurante cerrado.';
-  $('orderText').textContent='Abrí el restaurante para recibir clientes.';
-  clearCookProgress();window.customerVisible=false;
-  if(window.setCustomerVisible)window.setCustomerVisible(false);
-  if(window.setFoodVisible)window.setFoodVisible(false);
-  say('Cerraste el restaurante.');
- }
-};
-$('serveBtn').onclick=()=>{
- if(!isOpen||!currentOrder||cooking||prepared)return;
- if(!window.playerProximity.kitchen){say('Primero acercate a la cocina con el joystick o las teclas WASD.');return;}
- cooking=true;window.cookingNow=true;$('serveBtn').disabled=true;$('orderStatus').textContent='🔥 Cocinando '+currentOrder.name+'…';
- say('Empezaste a cocinar '+currentOrder.name+'. Esperá a que termine la preparación.');
- if(window.setFoodVisible)window.setFoodVisible(true,currentOrder.name);
- const duration=currentOrder.time;const start=Date.now();
- setCookProgress(0);
- cookTimer=setInterval(()=>{
-  const progress=Math.min(100,((Date.now()-start)/duration)*100);
-  setCookProgress(progress);
-  if(progress>=100){
-   clearInterval(cookTimer);cookTimer=null;cooking=false;prepared=true;window.cookingNow=false;window.orderPrepared=true;
-   $('orderStatus').textContent='✅ '+currentOrder.name+' listo. ¡Entregalo!';
-   $('serveBtn').textContent='Pedido preparado';$('deliverBtn').disabled=!window.playerProximity.customer;
-   say('¡'+currentOrder.name+' está listo! Entregalo al cliente.');
-   if(window.setFoodReady)window.setFoodReady(true);
-  }
- },100);
-};
-$('deliverBtn').onclick=()=>{
- if(!isOpen||!currentOrder||!prepared)return;
- if(!window.playerProximity.customer){say('El pedido está listo. Acercate al cliente para entregárselo.');return;}
- money+=currentOrder.price;customers++;rep=Math.min(100,rep+2);mood=Math.max(35,mood-2);
- say('Entregaste '+currentOrder.name+'. Cobraste $'+currentOrder.price+'.');
- update();currentOrder=null;prepared=false;window.orderActive=false;window.orderPrepared=false;
- $('orderText').textContent='Pedido entregado. Esperando al próximo cliente…';
- $('orderStatus').textContent='¡Buen trabajo!';
- $('deliverBtn').disabled=true;$('serveBtn').disabled=true;clearCookProgress();
- if(window.setCustomerVisible)window.setCustomerVisible(false);
- if(window.setFoodVisible)window.setFoodVisible(false);
- window.customerVisible=false;
- setTimeout(()=>{if(isOpen)newOrder()},1800);
-};
-$('upgradeBtn').onclick=()=>{
- if(money<300){say('No tenés suficiente dinero. Necesitás $300 para mejorar el salón.');return;}
- money-=300;upgrade++;rep=Math.min(100,rep+5);say('Mejoraste el salón. Tu reputación aumentó 5 puntos.');update();
-};
-update();
-</script>
-
 <script type="module">
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-try {
-const canvas=document.querySelector('#scene');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;
-const scene=new THREE.Scene();scene.background=new THREE.Color('#9bb7bd');scene.fog=new THREE.Fog('#9bb7bd',18,38);
-const camera=new THREE.PerspectiveCamera(45,1,.1,100);camera.position.set(12,10,15);
-const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,1,0);controls.enableDamping=true;controls.touches.ONE=THREE.TOUCH.ROTATE;controls.maxPolarAngle=Math.PI/2.05;controls.minDistance=7;controls.maxDistance=25;
-scene.add(new THREE.HemisphereLight(0xffffff,0x59636b,2));
-const sun=new THREE.DirectionalLight(0xffe1b0,3);sun.position.set(6,12,7);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
-const mat=(color,roughness=.8)=>new THREE.MeshStandardMaterial({color,roughness});
-const wood=mat('#81583d'),darkWood=mat('#4d3429'),wall=mat('#d5c6ad'),green=mat('#456c50');
-function cube(w,h,d,x,y,z,m){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
-cube(18,.3,18,0,-.2,0,mat('#657b68'));cube(12,.25,9,0,0,0,wood);cube(12,4,.25,0,2,-4.5,wall);cube(.25,4,9,-6,2,0,wall);cube(.25,4,9,6,2,0,wall);cube(12,.25,9,0,4,0,mat('#5a4437'));
-for(let i=-5;i<=5;i+=2.5)cube(.08,3.8,.08,i,2,-4.35,darkWood);
-cube(4,.95,1.1,-2,.65,-2.7,darkWood);cube(4.1,.12,1.2,-2,1.2,-2.7,wood);
-function table(x,z){cube(1.45,.15,1.1,x,1,z,wood);for(const dx of [-.55,.55])for(const dz of [-.38,.38])cube(.12,.9,.12,x+dx,.45,z+dz,darkWood);for(const [cx,cz] of [[x-1.1,z],[x+1.1,z]]){cube(.75,.15,.7,cx,.55,cz,green);cube(.75,.8,.12,cx,.95,cz-.3,green)}}
-table(1.8,-2);table(1.8,1);table(-2,1.4);
-for(const x of [-3.8,0,3.8]){cube(1.5,1.7,.08,x,2.5,-4.34,mat('#8fc4d0',.25));cube(1.65,.08,.12,x,2.5,-4.25,darkWood);}
-function plant(x,z){const pot=new THREE.Mesh(new THREE.CylinderGeometry(.25,.32,.45,16),mat('#a65c3e'));pot.position.set(x,.23,z);scene.add(pot);const stem=new THREE.Mesh(new THREE.CylinderGeometry(.04,.06,.8,8),green);stem.position.set(x,.8,z);scene.add(stem);for(let i=0;i<5;i++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),green);leaf.scale.set(1,.45,1);leaf.position.set(x+Math.cos(i*1.25)*.22,1.05+Math.sin(i)*.15,z+Math.sin(i*1.25)*.22);scene.add(leaf)}}
-plant(-4,3);plant(4,3);
-// Estación de cocina 3D: mesada, horno, hornallas y utensilios
-const steel=mat('#87979b',.35),black=mat('#20282b',.35),fireMat=new THREE.MeshStandardMaterial({color:'#ff7a21',emissive:'#ff4b00',emissiveIntensity:1.8});
-cube(3.3,1.05,1.05,3.8,.62,-3.15,steel); // mesada
-cube(1.65,.85,.82,4.55,.55,-2.1,black); // horno
-cube(1.75,.12,.9,4.55,1.02,-2.1,steel);
-for(const x of [3.45,4.05])for(const z of [-3.42,-2.92]){
- const ring=new THREE.Mesh(new THREE.TorusGeometry(.19,.045,8,20),black);ring.rotation.x=Math.PI/2;ring.position.set(x,1.14,z);scene.add(ring);
+const mount=document.getElementById('game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x8dcbd4);scene.fog=new THREE.Fog(0x9acbd0,38,115);
+const camera=new THREE.PerspectiveCamera(74,innerWidth/innerHeight,.1,220);
+camera.position.set(0,1.7,5);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xc8efff,0x5a4930,1.8));
+const sun=new THREE.DirectionalLight(0xffedc4,2.2);sun.position.set(-25,38,18);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const mat=(color,roughness=1)=>new THREE.MeshStandardMaterial({color,roughness});
+const sand=mat(0xd9c18b),grass=mat(0x527d42),darkGrass=mat(0x315d38),wood=mat(0x79502e),leaf=mat(0x286443),rockMat=mat(0x777c78),trunkMat=mat(0x765033),coconutMat=mat(0x6b4328);
+const water=new THREE.Mesh(new THREE.PlaneGeometry(220,220),new THREE.MeshStandardMaterial({color:0x237f9b,roughness:.28,metalness:.12}));water.rotation.x=-Math.PI/2;water.position.y=-.35;scene.add(water);
+// island terrain: broad sandy beach ring and raised green center
+const island=new THREE.Mesh(new THREE.CylinderGeometry(33,38,3.2,64,1),sand);island.position.y=-1.7;island.receiveShadow=true;scene.add(island);
+const inland=new THREE.Mesh(new THREE.CylinderGeometry(23,26,2.3,48,1),grass);inland.position.y=-.1;inland.receiveShadow=true;scene.add(inland);
+const mound=new THREE.Mesh(new THREE.SphereGeometry(19,32,18),grass);mound.scale.y=.18;mound.position.y=.65;scene.add(mound);
+// beach patches
+for(let i=0;i<20;i++){const a=i/20*Math.PI*2;const p=new THREE.Mesh(new THREE.CircleGeometry(4+Math.random()*3,16),sand);p.rotation.x=-Math.PI/2;p.position.set(Math.cos(a)*26,.02,Math.sin(a)*26);scene.add(p)}
+// palms and shrubs
+const resources=[];const obstacles=[];
+function addPalm(x,z){
+ const group=new THREE.Group();group.position.set(x,0,z);const h=3.8+Math.random()*1.5;
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.32,h,7),trunkMat);trunk.position.y=h/2;trunk.rotation.z=(Math.random()-.5)*.13;trunk.castShadow=true;group.add(trunk);
+ for(let j=0;j<7;j++){const ang=j/7*Math.PI*2;const f=new THREE.Mesh(new THREE.ConeGeometry(.35,3.2,5),leaf);f.position.set(Math.cos(ang)*1.05,h+.1,Math.sin(ang)*1.05);f.rotation.z=-Math.cos(ang)*.65;f.rotation.x=Math.sin(ang)*.65;f.castShadow=true;group.add(f)}
+ const top=new THREE.Mesh(new THREE.SphereGeometry(.65,8,6),leaf);top.position.y=h;group.add(top);
+ for(let j=0;j<2;j++){const c=new THREE.Mesh(new THREE.SphereGeometry(.22,8,6),coconutMat);c.position.set(.35*Math.cos(j*3),h-.35,.35*Math.sin(j*3));group.add(c)}
+ scene.add(group);obstacles.push({x,z,r:.8});
+ resources.push({type:'wood',x,z,y:0,mesh:group,active:true,label:'Palmera'});
 }
-const hood=cube(2.4,.16,1.1,3.8,2.65,-3.25,steel);
-cube(.22,1.35,.22,3.8,1.95,-3.65,steel);
-const pan=new THREE.Mesh(new THREE.CylinderGeometry(.42,.36,.12,24),black);pan.position.set(3.8,1.27,-3.18);scene.add(pan);
-const panHandle=cube(.65,.07,.1,4.32,1.3,-3.18,black);
-const foodGroup=new THREE.Group();scene.add(foodGroup);foodGroup.visible=false;
-const bun=mat('#c8873d'),patty=mat('#553329'),cheese=mat('#f2c84b'),tomato=mat('#c83e31'),plateMat=mat('#f1eee5');
-const plate=new THREE.Mesh(new THREE.CylinderGeometry(.62,.62,.06,32),plateMat);plate.position.set(1.8,1.14,1);foodGroup.add(plate);
-const foodTop=new THREE.Mesh(new THREE.SphereGeometry(.3,18,12),bun);foodTop.scale.set(1,.48,1);foodTop.position.set(1.8,1.48,1);foodGroup.add(foodTop);
-const foodBottom=new THREE.Mesh(new THREE.CylinderGeometry(.29,.31,.12,20),bun);foodBottom.position.set(1.8,1.25,1);foodGroup.add(foodBottom);
-const foodPatty=new THREE.Mesh(new THREE.CylinderGeometry(.29,.29,.12,20),patty);foodPatty.position.set(1.8,1.36,1);foodGroup.add(foodPatty);
-const cheeseSlice=new THREE.Mesh(new THREE.BoxGeometry(.48,.035,.42),cheese);cheeseSlice.position.set(1.8,1.45,1);foodGroup.add(cheeseSlice);
-const pizzaBase=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.08,32),bun);pizzaBase.position.set(1.8,1.34,1);foodGroup.add(pizzaBase);
-for(let i=0;i<7;i++){const topping=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),tomato);topping.position.set(1.8+Math.cos(i*2.4)*.23,1.4,1+Math.sin(i*2.4)*.23);foodGroup.add(topping)}
-const cup=new THREE.Mesh(new THREE.CylinderGeometry(.14,.19,.4,20),mat('#77b9d2',.25));cup.position.set(1.8,1.38,1);foodGroup.add(cup);
-const liquid=new THREE.Mesh(new THREE.CylinderGeometry(.135,.17,.025,20),mat('#a64a28'));liquid.position.set(1.8,1.59,1);foodGroup.add(liquid);
-window.setFoodVisible=(visible,item)=>{
- foodGroup.visible=visible;foodGroup.scale.setScalar(1);
- foodGroup.children.forEach(o=>o.visible=false);
- if(!visible)return;
- plate.visible=true;
- if(item==='Hamburguesa'){foodTop.visible=true;foodBottom.visible=true;foodPatty.visible=true;cheeseSlice.visible=true;}
- else if(item==='Pizza'){pizzaBase.visible=true;foodGroup.children.slice(6,13).forEach(o=>o.visible=true);}
- else {cup.visible=true;liquid.visible=true;}
-};
-window.setFoodReady=(ready)=>{if(ready){foodGroup.scale.setScalar(1.06)}else{foodGroup.scale.setScalar(1)}};
-// Personaje controlable: joystick táctil en móvil y WASD/flechas en escritorio.
-const player=new THREE.Group();
-const playerBodyMat=mat('#355c86'),playerSkinMat=mat('#d6a27d'),playerPantsMat=mat('#263343'),playerHairMat=mat('#342820');
-function playerPart(geometry,material,x,y,z){
- const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;player.add(mesh);return mesh;
-}
-playerPart(new THREE.CylinderGeometry(.25,.3,.72,16),playerBodyMat,0,.92,0);
-playerPart(new THREE.SphereGeometry(.22,16,12),playerSkinMat,0,1.43,0);
-playerPart(new THREE.SphereGeometry(.225,16,10),playerHairMat,0,1.56,-.025);
-playerPart(new THREE.CylinderGeometry(.09,.11,.48,10),playerPantsMat,-.13,.34,0).rotation.z=.05;
-playerPart(new THREE.CylinderGeometry(.09,.11,.48,10),playerPantsMat,.13,.34,0).rotation.z=-.05;
-const playerLeftArm=playerPart(new THREE.CylinderGeometry(.065,.075,.48,10),playerSkinMat,-.31,.95,0);playerLeftArm.rotation.z=-.3;
-const playerRightArm=playerPart(new THREE.CylinderGeometry(.065,.075,.48,10),playerSkinMat,.31,.95,0);playerRightArm.rotation.z=.3;
-player.position.set(-4.2,0,2.7);scene.add(player);
-
-const keys={};
-window.addEventListener('keydown',e=>{
- const key=e.key.toLowerCase();
- if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(key)){keys[key]=true;e.preventDefault();}
-});
-window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
-window.addEventListener('blur',()=>Object.keys(keys).forEach(k=>keys[k]=false));
-
-const pad=document.getElementById('movePad'),stick=document.getElementById('moveStick');
-let joystick={x:0,y:0},padPointer=null;
-function updateStick(e){
- const rect=pad.getBoundingClientRect(),cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
- const max=rect.width*.34;let dx=e.clientX-cx,dy=e.clientY-cy;
- const len=Math.hypot(dx,dy);if(len>max){dx=dx/len*max;dy=dy/len*max;}
- joystick.x=dx/max;joystick.y=dy/max;
- stick.style.transform=`translate(${dx}px, ${dy}px)`;
-}
-function resetStick(){padPointer=null;joystick.x=0;joystick.y=0;stick.style.transform='translate(0px,0px)';}
-pad.addEventListener('pointerdown',e=>{padPointer=e.pointerId;pad.setPointerCapture(e.pointerId);updateStick(e);});
-pad.addEventListener('pointermove',e=>{if(e.pointerId===padPointer)updateStick(e);});
-pad.addEventListener('pointerup',e=>{if(e.pointerId===padPointer)resetStick();});
-pad.addEventListener('pointercancel',resetStick);
-
-let playerNearKitchen=false,playerNearCustomer=false;
-const playerSpeed=3.6;
-const playerBounds={minX:-5.35,maxX:5.35,minZ:-4.05,maxZ:4.05};
-function updatePlayer(dt){
- let ix=joystick.x,iz=joystick.y;
- if(keys.a||keys.arrowleft)ix-=1;if(keys.d||keys.arrowright)ix+=1;
- if(keys.w||keys.arrowup)iz-=1;if(keys.s||keys.arrowdown)iz+=1;
- const length=Math.hypot(ix,iz);if(length>1){ix/=length;iz/=length;}
- if(length>.04){
-  // Movimiento relativo a la orientación horizontal de la cámara.
-  const forward=new THREE.Vector3();camera.getWorldDirection(forward);forward.y=0;forward.normalize();
-  const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0)).normalize();
-  const moveX=right.x*ix-forward.x*iz;
-  const moveZ=right.z*ix-forward.z*iz;
-  player.position.x=THREE.MathUtils.clamp(player.position.x+moveX*playerSpeed*dt,playerBounds.minX,playerBounds.maxX);
-  player.position.z=THREE.MathUtils.clamp(player.position.z+moveZ*playerSpeed*dt,playerBounds.minZ,playerBounds.maxZ);
-  player.rotation.y=Math.atan2(moveX,moveZ);
+for(let i=0;i<33;i++){const a=Math.random()*Math.PI*2,r=8+Math.random()*20;addPalm(Math.cos(a)*r,Math.sin(a)*r)}
+function addRock(x,z,s=1){const m=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),rockMat);m.position.set(x,s*.55,z);m.scale.set(1,.75,.9);m.castShadow=true;m.receiveShadow=true;scene.add(m);resources.push({type:'stone',x,z,y:0,mesh:m,active:true,label:'Piedra'});obstacles.push({x,z,r:s*.9})}
+for(let i=0;i<19;i++){const a=Math.random()*Math.PI*2,r=7+Math.random()*25;addRock(Math.cos(a)*r,Math.sin(a)*r,.45+Math.random()*.7)}
+function addCoconut(x,z){const m=new THREE.Mesh(new THREE.SphereGeometry(.27,10,8),coconutMat);m.position.set(x,.28,z);m.castShadow=true;scene.add(m);resources.push({type:'coconut',x,z,y:0,mesh:m,active:true,label:'Coco'})}
+for(let i=0;i<13;i++){const a=Math.random()*Math.PI*2,r=5+Math.random()*27;addCoconut(Math.cos(a)*r,Math.sin(a)*r)}
+// driftwood
+for(let i=0;i<12;i++){const a=Math.random()*Math.PI*2,r=23+Math.random()*7,x=Math.cos(a)*r,z=Math.sin(a)*r;const m=new THREE.Mesh(new THREE.CylinderGeometry(.12,.16,1.6,7),wood);m.rotation.z=Math.PI/2;m.rotation.y=Math.random()*3;m.position.set(x,.15,z);m.castShadow=true;scene.add(m);resources.push({type:'wood',x,z,y:0,mesh:m,active:true,label:'Madera'})}
+// small wreck
+const wreck=new THREE.Group();const hull=new THREE.Mesh(new THREE.BoxGeometry(3,.55,1.1),wood);hull.rotation.z=-.18;hull.position.y=.4;wreck.add(hull);const mast=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,2.7,6),trunkMat);mast.position.set(0,1.7,0);mast.rotation.z=.3;wreck.add(mast);wreck.position.set(-9,0,24);wreck.rotation.y=.7;scene.add(wreck);
+// sky island distant rocks
+for(let i=0;i<9;i++){const a=i/9*Math.PI*2;const m=new THREE.Mesh(new THREE.ConeGeometry(2+Math.random()*2,7+Math.random()*7,5),mat(0x55766d));m.position.set(Math.cos(a)*56,3,Math.sin(a)*56);scene.add(m)}
+// player and controls
+const player={x:0,z:5,yaw:0,pitch:0,vy:0,onGround:true,health:100,hunger:100,thirst:100,wood:0,stone:0,coconut:0,water:0};
+camera.position.set(player.x,1.7,player.z);
+let running=false,paused=false,elapsed=0,last=performance.now(),messageTimer=0;
+function say(t){const e=document.getElementById('message');e.textContent=t;e.style.opacity=1;messageTimer=2.3}
+function updateHud(){for(const k of ['health','hunger','thirst']){const v=Math.max(0,player[k]);document.getElementById(k).style.width=v+'%';document.getElementById(k+'N').textContent=Math.round(v);document.getElementById(k).style.background=k==='health'?'#e66c65':k==='hunger'?'#e7b85c':'#5ebce0'}document.getElementById('items').innerHTML=`🪵 ${player.wood} &nbsp; 🪨 ${player.stone}<br>🥥 ${player.coconut} &nbsp; 💧 ${player.water}`}
+function nearest(){let best=null,bd=3.2;for(const r of resources){if(!r.active)continue;const d=Math.hypot(r.x-player.x,r.z-player.z);if(d<bd){bd=d;best=r}}return best}
+function collect(){const r=nearest();if(!r){say('No hay recursos cerca. Explorá la zona.');return}r.active=false;r.mesh.visible=false;if(r.type==='wood')player.wood+=2;if(r.type==='stone')player.stone++;if(r.type==='coconut')player.coconut++;updateHud();say('Recogiste: '+r.label)}
+function eat(){if(player.coconut>0){player.coconut--;player.hunger=Math.min(100,player.hunger+24);player.thirst=Math.min(100,player.thirst+8);say('Comiste un coco.');updateHud()}else say('No tenés cocos. Buscá en la playa o bajo las palmeras.')}
+function drink(){if(player.water>0){player.water--;player.thirst=Math.min(100,player.thirst+40);say('Bebiste agua.');updateHud()}else say('Todavía no tenés agua potable. Buscá una fuente de agua.')}
+document.getElementById('collect').onclick=collect;document.getElementById('eat').onclick=eat;document.getElementById('drink').onclick=drink;
+document.getElementById('jump').onclick=()=>{if(player.onGround){player.vy=5.5;player.onGround=false}};
+document.getElementById('pause').onclick=()=>{paused=!paused;document.getElementById('pause').textContent=paused?'▶':'Ⅱ';say(paused?'Juego pausado':'Seguimos explorando')};
+document.getElementById('startBtn').onclick=()=>{document.getElementById('start').style.display='none';running=true;last=performance.now();say('Explorá la isla. Acercate a los objetos y tocá RECOGER.')};
+// joystick
+const area=document.getElementById('stickArea'),knob=document.getElementById('stick');let joy={x:0,y:0},joyId=null;
+function setJoy(e){const r=area.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,len=Math.hypot(dx,dy),max=45,s=Math.min(1,max/(len||1));joy.x=dx*s/max;joy.y=dy*s/max;knob.style.transform=`translate(${joy.x*45}px,${joy.y*45}px)`}
+area.addEventListener('pointerdown',e=>{joyId=e.pointerId;area.setPointerCapture(joyId);setJoy(e)});area.addEventListener('pointermove',e=>{if(e.pointerId===joyId)setJoy(e)});function resetJoy(){joyId=null;joy={x:0,y:0};knob.style.transform='translate(0,0)'}area.addEventListener('pointerup',resetJoy);area.addEventListener('pointercancel',resetJoy);
+// look by dragging anywhere except controls
+let lookId=null,prev={x:0,y:0};renderer.domElement.addEventListener('pointerdown',e=>{lookId=e.pointerId;prev={x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(lookId)});renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId!==lookId)return;const dx=e.clientX-prev.x,dy=e.clientY-prev.y;player.yaw-=dx*.004;player.pitch=Math.max(-1.25,Math.min(1.25,player.pitch-dy*.003));prev={x:e.clientX,y:e.clientY}});renderer.domElement.addEventListener('pointerup',()=>lookId=null);renderer.domElement.addEventListener('pointercancel',()=>lookId=null);
+// keyboard fallback
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' '){e.preventDefault();document.getElementById('jump').click()}if(e.key.toLowerCase()==='e')collect()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-last)/1000);last=now;if(running&&!paused){
+ elapsed+=dt;const forward=-(joy.y||((keys.w||keys.arrowup)?1:0)-((keys.s||keys.arrowdown)?1:0));const side=joy.x||((keys.d||keys.arrowright)?1:0)-((keys.a||keys.arrowleft)?1:0);
+ const speed=4.2;const fx=-Math.sin(player.yaw),fz=-Math.cos(player.yaw),rx=Math.cos(player.yaw),rz=-Math.sin(player.yaw);
+ let vx=(fx*forward+rx*side)*speed,vz=(fz*forward+rz*side)*speed;const mag=Math.hypot(vx,vz);if(mag>speed){vx*=speed/mag;vz*=speed/mag}
+ let nx=player.x+vx*dt,nz=player.z+vz*dt;const radial=Math.hypot(nx,nz);if(radial<31){player.x=nx;player.z=nz}
+ player.vy-=14*dt;camera.position.y+=player.vy*dt;if(camera.position.y<1.7){camera.position.y=1.7;player.vy=0;player.onGround=true}
+ camera.position.x=player.x;camera.position.z=player.z;camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
+ player.hunger=Math.max(0,player.hunger-dt*.11);player.thirst=Math.max(0,player.thirst-dt*.17);if(player.hunger===0||player.thirst===0)player.health=Math.max(0,player.health-dt*.55);
+ if(player.health<=0){say('Te quedaste sin fuerzas. Reiniciá la partida para volver a intentarlo.');running=false}
+ const minutes=Math.floor(elapsed*2.2),hour=(8+Math.floor(minutes/60))%24,min=minutes%60;document.getElementById('day').textContent=`DÍA 1 · ${String(hour).padStart(2,'0')}:${String(min).padStart(2,'0')}`;
+ const daylight=.55+.45*Math.sin((hour-6)/12*Math.PI);sun.intensity=.5+1.8*Math.max(0,daylight);scene.background.setHSL(.53,.38,.25+.25*daylight);scene.fog.color.copy(scene.background);
+ updateHud();
  }
- const kitchenPoint=new THREE.Vector3(3.8,0,-2.55);
- const customerPoint=new THREE.Vector3(2.8,0,-1.35);
- playerNearKitchen=player.position.distanceTo(kitchenPoint)<2.15;
- playerNearCustomer=player.position.distanceTo(customerPoint)<2.0 && !!window.customerVisible;
- const prompt=document.getElementById('playerPrompt');
- if(playerNearKitchen)prompt.textContent='👨‍🍳 Estás en la cocina';
- else if(playerNearCustomer)prompt.textContent='🙋 Estás junto al cliente';
- else prompt.textContent='Joystick / WASD para caminar';
- window.playerProximity.kitchen=playerNearKitchen;
- window.playerProximity.customer=playerNearCustomer;
- const open=window.gameIsOpen;
- if(open && window.orderActive){
-  if(!window.cookingNow && !window.orderPrepared){
-   document.getElementById('serveBtn').disabled=!playerNearKitchen;
-   document.getElementById('serveBtn').textContent=playerNearKitchen?'🍳 Cocinar pedido':'🍳 Acercate a la cocina';
-  }
-  if(window.orderPrepared)document.getElementById('deliverBtn').disabled=!playerNearCustomer;
- }
- // Cámara sigue suavemente al jugador sin quitar el control de giro.
- const target=new THREE.Vector3(player.position.x,1,player.position.z);
- controls.target.lerp(target,.055);
-}
-// Cliente 3D visible junto a una mesa
-const customerGroup=new THREE.Group();
-const skin=mat('#d6a27d'),shirt=mat('#477c91'),pants=mat('#29384a'),hair=mat('#342820');
-function part(geo,material,x,y,z){const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=true;customerGroup.add(m);return m}
-part(new THREE.CylinderGeometry(.28,.34,.72,16),shirt,0,.95,0);
-part(new THREE.SphereGeometry(.24,18,14),skin,0,1.48,0);
-part(new THREE.SphereGeometry(.245,16,10),hair,0,1.62,-.025);
-part(new THREE.CylinderGeometry(.09,.11,.55,10),pants,-.14,.36,.02).rotation.z=.08;
-part(new THREE.CylinderGeometry(.09,.11,.55,10),pants,.14,.36,.02).rotation.z=-.08;
-part(new THREE.CylinderGeometry(.075,.08,.52,10),skin,-.34,.98,0).rotation.z=-.45;
-part(new THREE.CylinderGeometry(.075,.08,.52,10),skin,.34,.98,0).rotation.z=.45;
-customerGroup.position.set(2.8,0,-1.35);customerGroup.visible=false;scene.add(customerGroup);
-window.setCustomerVisible=(visible)=>{customerGroup.visible=visible;};
-customerGroup.visible=!!window.customerVisible;
-function resize(){const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
-new ResizeObserver(resize).observe(canvas.parentElement);resize();
-let previousTime=performance.now();
-function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-previousTime)/1000,.05);previousTime=now;updatePlayer(dt);controls.update();renderer.render(scene,camera)}
+ if(messageTimer>0){messageTimer-=dt;if(messageTimer<=0)document.getElementById('message').style.opacity=0}
+ water.position.y=-.35+Math.sin(now*.0006)*.035;renderer.render(scene,camera)}
 requestAnimationFrame(animate);
-} catch(e) {
- console.error(e);
- document.querySelector('#loadError').style.display='block';
-}
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
+updateHud();
 </script>
 </body>
 </html>
