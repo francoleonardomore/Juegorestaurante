@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Restaurante 3D - Simulador</title>
+<title>Mi Restaurante 3D - Cocina y clientes</title>
 <style>
 :root{--gold:#f5c76b;--dark:#111a20;--panel:#1b2931;--muted:#a9bbc2}
 *{box-sizing:border-box}body{margin:0;background:#10191e;color:#f4f1e9;font-family:system-ui,Segoe UI,sans-serif}
@@ -11,13 +11,19 @@ header{height:auto;min-height:68px;padding:12px 18px;background:#17252c;display:
 h1{font-size:20px;margin:0}h1 span{color:var(--gold)}.stats{display:flex;gap:10px;flex-wrap:wrap}.stat{background:#24353e;padding:8px 12px;border-radius:10px;font-size:13px}.stat b{color:var(--gold);margin-left:5px}
 main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;padding:14px;max-width:1500px;margin:auto}
 #sceneWrap{position:relative;min-height:500px;height:calc(100vh - 110px);max-height:850px;background:#25343a;border-radius:16px;overflow:hidden;border:1px solid #35464d}
-#scene{width:100%;height:100%;display:block}.hint{position:absolute;left:14px;bottom:14px;background:#111a20d9;padding:9px 12px;border-radius:9px;font-size:12px;color:#d9e2e2;pointer-events:none}
+#scene{width:100%;height:100%;display:block;touch-action:none}
+.hint{position:absolute;left:14px;top:14px;background:#111a20d9;padding:9px 12px;border-radius:9px;font-size:12px;color:#d9e2e2;pointer-events:none;max-width:calc(100% - 28px)}
+#movePad{position:absolute;left:18px;bottom:18px;width:116px;height:116px;border-radius:50%;background:#111a20a8;border:2px solid #ffffff55;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none}
+#moveStick{width:48px;height:48px;border-radius:50%;background:#f5c76b;border:3px solid #fff8;box-shadow:0 3px 12px #0008;pointer-events:none}
+#playerPrompt{position:absolute;right:14px;bottom:18px;background:#111a20df;color:#f5c76b;padding:10px 12px;border-radius:10px;font-size:12px;max-width:52%;text-align:center;pointer-events:none}
+@media(min-width:851px){#movePad{width:104px;height:104px}#moveStick{width:44px;height:44px}}
+
 .panel{background:var(--panel);border:1px solid #35464d;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
 .panel h2{font-size:17px;margin:0}.muted{color:var(--muted);font-size:13px;line-height:1.45}
 button{border:0;border-radius:10px;padding:12px;background:var(--gold);color:#211b10;font-weight:750;font-size:14px;cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}.secondary{background:#31444d;color:#f4f1e9}.menuItem{display:flex;justify-content:space-between;gap:8px;padding:10px;background:#24353e;border-radius:9px;font-size:13px}.menuItem strong{color:var(--gold)}
 #log{font-size:12px;color:#c5d1d4;line-height:1.55;min-height:85px;max-height:140px;overflow:auto;background:#142128;padding:10px;border-radius:10px}
 .progress{height:8px;background:#34464e;border-radius:99px;overflow:hidden}.progress span{display:block;height:100%;width:100%;background:#83c98b}
-@media(max-width:850px){main{grid-template-columns:1fr;padding:9px}#sceneWrap{height:55vh;min-height:350px}.panel{display:grid;grid-template-columns:1fr 1fr}.panel h2,.panel .muted,#log{grid-column:1/-1}.panel button{width:100%}}
+@media(max-width:850px){main{grid-template-columns:1fr;padding:9px}#sceneWrap{height:52vh;min-height:330px}.panel{display:grid;grid-template-columns:1fr 1fr}.panel h2,.panel .muted,#log{grid-column:1/-1}.panel button{width:100%}}
 @media(max-width:480px){.panel{display:flex}header{align-items:flex-start}.stat{font-size:12px;padding:7px 9px}}
 </style>
 </head>
@@ -34,16 +40,31 @@ button{border:0;border-radius:10px;padding:12px;background:var(--gold);color:#21
   <section id="sceneWrap">
     <canvas id="scene"></canvas>
     <div id="loadError" style="display:none;position:absolute;inset:12px 12px auto;background:#552b2b;color:#fff;padding:12px;border-radius:10px;font-size:13px;z-index:2">No se pudo cargar el motor 3D. Revisá tu conexión a Internet y recargá la página.</div>
-    <div class="hint">Vista 3D · Arrastrá para girar la cámara · Usá la rueda para acercar</div>
+    <div class="hint" id="controlHint">Movete con WASD o flechas · En celular usá el joystick</div>
+    <div id="movePad" aria-label="Joystick de movimiento">
+      <div id="moveStick"></div>
+    </div>
+    <div id="playerPrompt">Acercate a la cocina o al cliente</div>
   </section>
   <aside class="panel">
     <h2>Panel del restaurante</h2>
-    <div class="muted">Abrí el local, atendé a tus clientes y ganá dinero para mejorar el restaurante.</div>
+    <div class="muted">Objetivo: recibí un cliente, mirá qué pidió, cociná en la estación de cocina y entregá el plato para cobrar.</div>
     <div class="menuItem"><span>🍔 Hamburguesa</span><strong>$120</strong></div>
     <div class="menuItem"><span>🍕 Pizza</span><strong>$150</strong></div>
     <div class="menuItem"><span>🥤 Gaseosa</span><strong>$60</strong></div>
+    <div style="background:#142128;padding:12px;border-radius:10px;display:grid;gap:7px">
+      <b style="font-size:14px">🧾 Pedido del cliente</b>
+      <div id="orderText" class="muted">Todavía no hay pedidos. Abrí el restaurante para recibir clientes.</div>
+      <div id="orderStatus" style="font-size:12px;color:#f5c76b">Esperando apertura…</div>
+    </div>
     <button id="openBtn">Abrir restaurante</button>
-    <button id="serveBtn" class="secondary" disabled>Atender cliente</button>
+    <button id="serveBtn" class="secondary" disabled>🍳 Cocinar pedido</button>
+    <button id="deliverBtn" class="secondary" disabled>🍽️ Entregar pedido</button>
+    <div id="cookProgressWrap" style="display:none">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px"><span>Preparando en cocina</span><b id="cookPercent">0%</b></div>
+      <div class="progress"><span id="cookBar" style="width:0%;background:#f5c76b"></span></div>
+    </div>
+    <div class="muted" style="background:#142128;padding:10px;border-radius:10px"><b>Cómo jugar</b><br>1. Abrí el restaurante.<br>2. Movete con el joystick o WASD.<br>3. Acercate a la cocina para cocinar.<br>4. Acercate al cliente para entregar y cobrar.</div>
     <button id="upgradeBtn" class="secondary">Mejorar el salón · $300</button>
     <div>
       <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px"><span>Ánimo de los clientes</span><b id="mood">100%</b></div>
@@ -62,40 +83,106 @@ button{border:0;border-radius:10px;padding:12px;background:var(--gold);color:#21
 </script>
 <script>
 let money=500,rep=50,customers=0,mood=100,isOpen=false,upgrade=0;
+let currentOrder=null,prepared=false,cooking=false,cookTimer=null;
+window.gameIsOpen=false;
+window.orderActive=false;
+window.cookingNow=false;
+window.orderPrepared=false;
+window.playerProximity={kitchen:false,customer:false};
 const $=id=>document.getElementById(id);
-function say(s){$('log').innerHTML=s+'<br>'+ $('log').innerHTML}
+function say(message){
+ const line=document.createElement('div');line.textContent=message;
+ $('log').prepend(line);
+}
 function update(){
  $('money').textContent='$'+money;$('rep').textContent=rep;$('customers').textContent=customers;
  $('mood').textContent=mood+'%';$('moodBar').style.width=mood+'%';
 }
-function addCustomer(){
- say('Llegó un cliente. ¡Tomá su pedido!');
- $('serveBtn').disabled=false;
+const menu=[
+ {name:'Hamburguesa',price:120,emoji:'🍔',time:4500},
+ {name:'Pizza',price:150,emoji:'🍕',time:5500},
+ {name:'Gaseosa',price:60,emoji:'🥤',time:1800}
+];
+function setCookProgress(value){
+ $('cookProgressWrap').style.display='block';
+ $('cookPercent').textContent=Math.round(value)+'%';
+ $('cookBar').style.width=value+'%';
+}
+function clearCookProgress(){ $('cookProgressWrap').style.display='none';setCookProgress(0); }
+function newOrder(){
+ currentOrder=menu[Math.floor(Math.random()*menu.length)];prepared=false;cooking=false;
+ window.orderActive=true;window.cookingNow=false;window.orderPrepared=false;
+ $('orderText').textContent=currentOrder.emoji+' '+currentOrder.name+' — $'+currentOrder.price;
+ $('orderStatus').textContent='El cliente está esperando su pedido.';
+ $('serveBtn').disabled=!window.playerProximity.kitchen;$('serveBtn').textContent=window.playerProximity.kitchen?'🍳 Cocinar pedido':'🍳 Acercate a la cocina';$('deliverBtn').disabled=true;
+ clearCookProgress();
+ window.customerVisible=true;
+ if(window.setCustomerVisible)window.setCustomerVisible(true);
+ say('Nuevo pedido: '+currentOrder.name+'.');
 }
 $('openBtn').onclick=()=>{
- if(!isOpen){isOpen=true;$('openBtn').textContent='Cerrar restaurante';say('¡El restaurante abrió sus puertas! Llegan los primeros clientes.');addCustomer();}
- else{isOpen=false;$('openBtn').textContent='Abrir restaurante';say('Cerraste el restaurante por hoy.');$('serveBtn').disabled=true;}
+ if(!isOpen){
+  isOpen=true;window.gameIsOpen=true;$('openBtn').textContent='Cerrar restaurante';
+  $('orderStatus').textContent='Local abierto. ¡Llegó un cliente!';
+  say('Abriste el restaurante. Revisá el pedido y preparalo en la cocina.');
+  newOrder();
+ }else{
+  isOpen=false;window.gameIsOpen=false;
+window.orderActive=false;
+window.cookingNow=false;
+window.orderPrepared=false;
+window.playerProximity={kitchen:false,customer:false};$('openBtn').textContent='Abrir restaurante';
+  if(cookTimer)clearInterval(cookTimer);cookTimer=null;cooking=false;
+  $('serveBtn').disabled=true;$('deliverBtn').disabled=true;
+  $('orderStatus').textContent='Restaurante cerrado.';
+  $('orderText').textContent='Abrí el restaurante para recibir clientes.';
+  clearCookProgress();window.customerVisible=false;
+  if(window.setCustomerVisible)window.setCustomerVisible(false);
+  if(window.setFoodVisible)window.setFoodVisible(false);
+  say('Cerraste el restaurante.');
+ }
 };
 $('serveBtn').onclick=()=>{
- if(!isOpen)return;
- money+=120+Math.floor(Math.random()*61);customers++;rep=Math.min(100,rep+2);mood=Math.max(35,mood-3);
- update();say('Pedido servido. El cliente pagó y se fue contento.');$('serveBtn').disabled=true;
- setTimeout(()=>{if(isOpen)addCustomer()},1300);
+ if(!isOpen||!currentOrder||cooking||prepared)return;
+ if(!window.playerProximity.kitchen){say('Primero acercate a la cocina con el joystick o las teclas WASD.');return;}
+ cooking=true;window.cookingNow=true;$('serveBtn').disabled=true;$('orderStatus').textContent='🔥 Cocinando '+currentOrder.name+'…';
+ say('Empezaste a cocinar '+currentOrder.name+'. Esperá a que termine la preparación.');
+ if(window.setFoodVisible)window.setFoodVisible(true,currentOrder.name);
+ const duration=currentOrder.time;const start=Date.now();
+ setCookProgress(0);
+ cookTimer=setInterval(()=>{
+  const progress=Math.min(100,((Date.now()-start)/duration)*100);
+  setCookProgress(progress);
+  if(progress>=100){
+   clearInterval(cookTimer);cookTimer=null;cooking=false;prepared=true;window.cookingNow=false;window.orderPrepared=true;
+   $('orderStatus').textContent='✅ '+currentOrder.name+' listo. ¡Entregalo!';
+   $('serveBtn').textContent='Pedido preparado';$('deliverBtn').disabled=!window.playerProximity.customer;
+   say('¡'+currentOrder.name+' está listo! Entregalo al cliente.');
+   if(window.setFoodReady)window.setFoodReady(true);
+  }
+ },100);
+};
+$('deliverBtn').onclick=()=>{
+ if(!isOpen||!currentOrder||!prepared)return;
+ if(!window.playerProximity.customer){say('El pedido está listo. Acercate al cliente para entregárselo.');return;}
+ money+=currentOrder.price;customers++;rep=Math.min(100,rep+2);mood=Math.max(35,mood-2);
+ say('Entregaste '+currentOrder.name+'. Cobraste $'+currentOrder.price+'.');
+ update();currentOrder=null;prepared=false;window.orderActive=false;window.orderPrepared=false;
+ $('orderText').textContent='Pedido entregado. Esperando al próximo cliente…';
+ $('orderStatus').textContent='¡Buen trabajo!';
+ $('deliverBtn').disabled=true;$('serveBtn').disabled=true;clearCookProgress();
+ if(window.setCustomerVisible)window.setCustomerVisible(false);
+ if(window.setFoodVisible)window.setFoodVisible(false);
+ window.customerVisible=false;
+ setTimeout(()=>{if(isOpen)newOrder()},1800);
 };
 $('upgradeBtn').onclick=()=>{
- if(money<300){say('No tenés suficiente dinero para esta mejora.');return;}
- money-=300;upgrade++;rep=Math.min(100,rep+5);say('¡Mejoraste el salón! La reputación aumentó.');update();
+ if(money<300){say('No tenés suficiente dinero. Necesitás $300 para mejorar el salón.');return;}
+ money-=300;upgrade++;rep=Math.min(100,rep+5);say('Mejoraste el salón. Tu reputación aumentó 5 puntos.');update();
 };
 update();
 </script>
-<script type="importmap">
-{
-  "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-  }
-}
-</script>
+
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -104,8 +191,8 @@ const canvas=document.querySelector('#scene');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;
 const scene=new THREE.Scene();scene.background=new THREE.Color('#9bb7bd');scene.fog=new THREE.Fog('#9bb7bd',18,38);
-const camera=new THREE.PerspectiveCamera(45,1,.1,100);camera.position.set(10,9,13);
-const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,1,0);controls.enableDamping=true;controls.maxPolarAngle=Math.PI/2.05;controls.minDistance=7;controls.maxDistance=25;
+const camera=new THREE.PerspectiveCamera(45,1,.1,100);camera.position.set(12,10,15);
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,1,0);controls.enableDamping=true;controls.touches.ONE=THREE.TOUCH.ROTATE;controls.maxPolarAngle=Math.PI/2.05;controls.minDistance=7;controls.maxDistance=25;
 scene.add(new THREE.HemisphereLight(0xffffff,0x59636b,2));
 const sun=new THREE.DirectionalLight(0xffe1b0,3);sun.position.set(6,12,7);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
 const mat=(color,roughness=.8)=>new THREE.MeshStandardMaterial({color,roughness});
@@ -119,9 +206,136 @@ table(1.8,-2);table(1.8,1);table(-2,1.4);
 for(const x of [-3.8,0,3.8]){cube(1.5,1.7,.08,x,2.5,-4.34,mat('#8fc4d0',.25));cube(1.65,.08,.12,x,2.5,-4.25,darkWood);}
 function plant(x,z){const pot=new THREE.Mesh(new THREE.CylinderGeometry(.25,.32,.45,16),mat('#a65c3e'));pot.position.set(x,.23,z);scene.add(pot);const stem=new THREE.Mesh(new THREE.CylinderGeometry(.04,.06,.8,8),green);stem.position.set(x,.8,z);scene.add(stem);for(let i=0;i<5;i++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),green);leaf.scale.set(1,.45,1);leaf.position.set(x+Math.cos(i*1.25)*.22,1.05+Math.sin(i)*.15,z+Math.sin(i*1.25)*.22);scene.add(leaf)}}
 plant(-4,3);plant(4,3);
-function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+// Estación de cocina 3D: mesada, horno, hornallas y utensilios
+const steel=mat('#87979b',.35),black=mat('#20282b',.35),fireMat=new THREE.MeshStandardMaterial({color:'#ff7a21',emissive:'#ff4b00',emissiveIntensity:1.8});
+cube(3.3,1.05,1.05,3.8,.62,-3.15,steel); // mesada
+cube(1.65,.85,.82,4.55,.55,-2.1,black); // horno
+cube(1.75,.12,.9,4.55,1.02,-2.1,steel);
+for(const x of [3.45,4.05])for(const z of [-3.42,-2.92]){
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.19,.045,8,20),black);ring.rotation.x=Math.PI/2;ring.position.set(x,1.14,z);scene.add(ring);
+}
+const hood=cube(2.4,.16,1.1,3.8,2.65,-3.25,steel);
+cube(.22,1.35,.22,3.8,1.95,-3.65,steel);
+const pan=new THREE.Mesh(new THREE.CylinderGeometry(.42,.36,.12,24),black);pan.position.set(3.8,1.27,-3.18);scene.add(pan);
+const panHandle=cube(.65,.07,.1,4.32,1.3,-3.18,black);
+const foodGroup=new THREE.Group();scene.add(foodGroup);foodGroup.visible=false;
+const bun=mat('#c8873d'),patty=mat('#553329'),cheese=mat('#f2c84b'),tomato=mat('#c83e31'),plateMat=mat('#f1eee5');
+const plate=new THREE.Mesh(new THREE.CylinderGeometry(.62,.62,.06,32),plateMat);plate.position.set(1.8,1.14,1);foodGroup.add(plate);
+const foodTop=new THREE.Mesh(new THREE.SphereGeometry(.3,18,12),bun);foodTop.scale.set(1,.48,1);foodTop.position.set(1.8,1.48,1);foodGroup.add(foodTop);
+const foodBottom=new THREE.Mesh(new THREE.CylinderGeometry(.29,.31,.12,20),bun);foodBottom.position.set(1.8,1.25,1);foodGroup.add(foodBottom);
+const foodPatty=new THREE.Mesh(new THREE.CylinderGeometry(.29,.29,.12,20),patty);foodPatty.position.set(1.8,1.36,1);foodGroup.add(foodPatty);
+const cheeseSlice=new THREE.Mesh(new THREE.BoxGeometry(.48,.035,.42),cheese);cheeseSlice.position.set(1.8,1.45,1);foodGroup.add(cheeseSlice);
+const pizzaBase=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.08,32),bun);pizzaBase.position.set(1.8,1.34,1);foodGroup.add(pizzaBase);
+for(let i=0;i<7;i++){const topping=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),tomato);topping.position.set(1.8+Math.cos(i*2.4)*.23,1.4,1+Math.sin(i*2.4)*.23);foodGroup.add(topping)}
+const cup=new THREE.Mesh(new THREE.CylinderGeometry(.14,.19,.4,20),mat('#77b9d2',.25));cup.position.set(1.8,1.38,1);foodGroup.add(cup);
+const liquid=new THREE.Mesh(new THREE.CylinderGeometry(.135,.17,.025,20),mat('#a64a28'));liquid.position.set(1.8,1.59,1);foodGroup.add(liquid);
+window.setFoodVisible=(visible,item)=>{
+ foodGroup.visible=visible;foodGroup.scale.setScalar(1);
+ foodGroup.children.forEach(o=>o.visible=false);
+ if(!visible)return;
+ plate.visible=true;
+ if(item==='Hamburguesa'){foodTop.visible=true;foodBottom.visible=true;foodPatty.visible=true;cheeseSlice.visible=true;}
+ else if(item==='Pizza'){pizzaBase.visible=true;foodGroup.children.slice(6,13).forEach(o=>o.visible=true);}
+ else {cup.visible=true;liquid.visible=true;}
+};
+window.setFoodReady=(ready)=>{if(ready){foodGroup.scale.setScalar(1.06)}else{foodGroup.scale.setScalar(1)}};
+// Personaje controlable: joystick táctil en móvil y WASD/flechas en escritorio.
+const player=new THREE.Group();
+const playerBodyMat=mat('#355c86'),playerSkinMat=mat('#d6a27d'),playerPantsMat=mat('#263343'),playerHairMat=mat('#342820');
+function playerPart(geometry,material,x,y,z){
+ const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;player.add(mesh);return mesh;
+}
+playerPart(new THREE.CylinderGeometry(.25,.3,.72,16),playerBodyMat,0,.92,0);
+playerPart(new THREE.SphereGeometry(.22,16,12),playerSkinMat,0,1.43,0);
+playerPart(new THREE.SphereGeometry(.225,16,10),playerHairMat,0,1.56,-.025);
+playerPart(new THREE.CylinderGeometry(.09,.11,.48,10),playerPantsMat,-.13,.34,0).rotation.z=.05;
+playerPart(new THREE.CylinderGeometry(.09,.11,.48,10),playerPantsMat,.13,.34,0).rotation.z=-.05;
+const playerLeftArm=playerPart(new THREE.CylinderGeometry(.065,.075,.48,10),playerSkinMat,-.31,.95,0);playerLeftArm.rotation.z=-.3;
+const playerRightArm=playerPart(new THREE.CylinderGeometry(.065,.075,.48,10),playerSkinMat,.31,.95,0);playerRightArm.rotation.z=.3;
+player.position.set(-4.2,0,2.7);scene.add(player);
+
+const keys={};
+window.addEventListener('keydown',e=>{
+ const key=e.key.toLowerCase();
+ if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(key)){keys[key]=true;e.preventDefault();}
+});
+window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
+window.addEventListener('blur',()=>Object.keys(keys).forEach(k=>keys[k]=false));
+
+const pad=document.getElementById('movePad'),stick=document.getElementById('moveStick');
+let joystick={x:0,y:0},padPointer=null;
+function updateStick(e){
+ const rect=pad.getBoundingClientRect(),cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
+ const max=rect.width*.34;let dx=e.clientX-cx,dy=e.clientY-cy;
+ const len=Math.hypot(dx,dy);if(len>max){dx=dx/len*max;dy=dy/len*max;}
+ joystick.x=dx/max;joystick.y=dy/max;
+ stick.style.transform=`translate(${dx}px, ${dy}px)`;
+}
+function resetStick(){padPointer=null;joystick.x=0;joystick.y=0;stick.style.transform='translate(0px,0px)';}
+pad.addEventListener('pointerdown',e=>{padPointer=e.pointerId;pad.setPointerCapture(e.pointerId);updateStick(e);});
+pad.addEventListener('pointermove',e=>{if(e.pointerId===padPointer)updateStick(e);});
+pad.addEventListener('pointerup',e=>{if(e.pointerId===padPointer)resetStick();});
+pad.addEventListener('pointercancel',resetStick);
+
+let playerNearKitchen=false,playerNearCustomer=false;
+const playerSpeed=3.6;
+const playerBounds={minX:-5.35,maxX:5.35,minZ:-4.05,maxZ:4.05};
+function updatePlayer(dt){
+ let ix=joystick.x,iz=joystick.y;
+ if(keys.a||keys.arrowleft)ix-=1;if(keys.d||keys.arrowright)ix+=1;
+ if(keys.w||keys.arrowup)iz-=1;if(keys.s||keys.arrowdown)iz+=1;
+ const length=Math.hypot(ix,iz);if(length>1){ix/=length;iz/=length;}
+ if(length>.04){
+  // Movimiento relativo a la orientación horizontal de la cámara.
+  const forward=new THREE.Vector3();camera.getWorldDirection(forward);forward.y=0;forward.normalize();
+  const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0)).normalize();
+  const moveX=right.x*ix-forward.x*iz;
+  const moveZ=right.z*ix-forward.z*iz;
+  player.position.x=THREE.MathUtils.clamp(player.position.x+moveX*playerSpeed*dt,playerBounds.minX,playerBounds.maxX);
+  player.position.z=THREE.MathUtils.clamp(player.position.z+moveZ*playerSpeed*dt,playerBounds.minZ,playerBounds.maxZ);
+  player.rotation.y=Math.atan2(moveX,moveZ);
+ }
+ const kitchenPoint=new THREE.Vector3(3.8,0,-2.55);
+ const customerPoint=new THREE.Vector3(2.8,0,-1.35);
+ playerNearKitchen=player.position.distanceTo(kitchenPoint)<2.15;
+ playerNearCustomer=player.position.distanceTo(customerPoint)<2.0 && !!window.customerVisible;
+ const prompt=document.getElementById('playerPrompt');
+ if(playerNearKitchen)prompt.textContent='👨‍🍳 Estás en la cocina';
+ else if(playerNearCustomer)prompt.textContent='🙋 Estás junto al cliente';
+ else prompt.textContent='Joystick / WASD para caminar';
+ window.playerProximity.kitchen=playerNearKitchen;
+ window.playerProximity.customer=playerNearCustomer;
+ const open=window.gameIsOpen;
+ if(open && window.orderActive){
+  if(!window.cookingNow && !window.orderPrepared){
+   document.getElementById('serveBtn').disabled=!playerNearKitchen;
+   document.getElementById('serveBtn').textContent=playerNearKitchen?'🍳 Cocinar pedido':'🍳 Acercate a la cocina';
+  }
+  if(window.orderPrepared)document.getElementById('deliverBtn').disabled=!playerNearCustomer;
+ }
+ // Cámara sigue suavemente al jugador sin quitar el control de giro.
+ const target=new THREE.Vector3(player.position.x,1,player.position.z);
+ controls.target.lerp(target,.055);
+}
+// Cliente 3D visible junto a una mesa
+const customerGroup=new THREE.Group();
+const skin=mat('#d6a27d'),shirt=mat('#477c91'),pants=mat('#29384a'),hair=mat('#342820');
+function part(geo,material,x,y,z){const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=true;customerGroup.add(m);return m}
+part(new THREE.CylinderGeometry(.28,.34,.72,16),shirt,0,.95,0);
+part(new THREE.SphereGeometry(.24,18,14),skin,0,1.48,0);
+part(new THREE.SphereGeometry(.245,16,10),hair,0,1.62,-.025);
+part(new THREE.CylinderGeometry(.09,.11,.55,10),pants,-.14,.36,.02).rotation.z=.08;
+part(new THREE.CylinderGeometry(.09,.11,.55,10),pants,.14,.36,.02).rotation.z=-.08;
+part(new THREE.CylinderGeometry(.075,.08,.52,10),skin,-.34,.98,0).rotation.z=-.45;
+part(new THREE.CylinderGeometry(.075,.08,.52,10),skin,.34,.98,0).rotation.z=.45;
+customerGroup.position.set(2.8,0,-1.35);customerGroup.visible=false;scene.add(customerGroup);
+window.setCustomerVisible=(visible)=>{customerGroup.visible=visible;};
+customerGroup.visible=!!window.customerVisible;
+function resize(){const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 new ResizeObserver(resize).observe(canvas.parentElement);resize();
-function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
+let previousTime=performance.now();
+function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-previousTime)/1000,.05);previousTime=now;updatePlayer(dt);controls.update();renderer.render(scene,camera)}
+requestAnimationFrame(animate);
 } catch(e) {
  console.error(e);
  document.querySelector('#loadError').style.display='block';
