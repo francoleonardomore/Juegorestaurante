@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Restaurante 3D - Simulador</title>
+<style>
+:root{--gold:#f5c76b;--dark:#111a20;--panel:#1b2931;--muted:#a9bbc2}
+*{box-sizing:border-box}body{margin:0;background:#10191e;color:#f4f1e9;font-family:system-ui,Segoe UI,sans-serif}
+header{height:auto;min-height:68px;padding:12px 18px;background:#17252c;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid #34454c}
+h1{font-size:20px;margin:0}h1 span{color:var(--gold)}.stats{display:flex;gap:10px;flex-wrap:wrap}.stat{background:#24353e;padding:8px 12px;border-radius:10px;font-size:13px}.stat b{color:var(--gold);margin-left:5px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;padding:14px;max-width:1500px;margin:auto}
+#sceneWrap{position:relative;min-height:500px;height:calc(100vh - 110px);max-height:850px;background:#25343a;border-radius:16px;overflow:hidden;border:1px solid #35464d}
+#scene{width:100%;height:100%;display:block}.hint{position:absolute;left:14px;bottom:14px;background:#111a20d9;padding:9px 12px;border-radius:9px;font-size:12px;color:#d9e2e2;pointer-events:none}
+.panel{background:var(--panel);border:1px solid #35464d;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.panel h2{font-size:17px;margin:0}.muted{color:var(--muted);font-size:13px;line-height:1.45}
+button{border:0;border-radius:10px;padding:12px;background:var(--gold);color:#211b10;font-weight:750;font-size:14px;cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}.secondary{background:#31444d;color:#f4f1e9}.menuItem{display:flex;justify-content:space-between;gap:8px;padding:10px;background:#24353e;border-radius:9px;font-size:13px}.menuItem strong{color:var(--gold)}
+#log{font-size:12px;color:#c5d1d4;line-height:1.55;min-height:85px;max-height:140px;overflow:auto;background:#142128;padding:10px;border-radius:10px}
+.progress{height:8px;background:#34464e;border-radius:99px;overflow:hidden}.progress span{display:block;height:100%;width:100%;background:#83c98b}
+@media(max-width:850px){main{grid-template-columns:1fr;padding:9px}#sceneWrap{height:55vh;min-height:350px}.panel{display:grid;grid-template-columns:1fr 1fr}.panel h2,.panel .muted,#log{grid-column:1/-1}.panel button{width:100%}}
+@media(max-width:480px){.panel{display:flex}header{align-items:flex-start}.stat{font-size:12px;padding:7px 9px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🍽️ <span>Mi Restaurante</span> <small style="font-size:11px;color:#a9bbc2;font-weight:400">— Día 1</small></h1>
+  <div class="stats">
+    <div class="stat">💵 Caja <b id="money">$500</b></div>
+    <div class="stat">⭐ Reputación <b id="rep">50</b></div>
+    <div class="stat">👥 Clientes <b id="customers">0</b></div>
+  </div>
+</header>
+<main>
+  <section id="sceneWrap">
+    <canvas id="scene"></canvas>
+    <div class="hint">Vista 3D · Arrastrá para girar la cámara · Usá la rueda para acercar</div>
+  </section>
+  <aside class="panel">
+    <h2>Panel del restaurante</h2>
+    <div class="muted">Abrí el local, atendé a tus clientes y ganá dinero para mejorar el restaurante.</div>
+    <div class="menuItem"><span>🍔 Hamburguesa</span><strong>$120</strong></div>
+    <div class="menuItem"><span>🍕 Pizza</span><strong>$150</strong></div>
+    <div class="menuItem"><span>🥤 Gaseosa</span><strong>$60</strong></div>
+    <button id="openBtn">Abrir restaurante</button>
+    <button id="serveBtn" class="secondary" disabled>Atender cliente</button>
+    <button id="upgradeBtn" class="secondary">Mejorar el salón · $300</button>
+    <div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px"><span>Ánimo de los clientes</span><b id="mood">100%</b></div>
+      <div class="progress"><span id="moodBar"></span></div>
+    </div>
+    <div><b style="font-size:13px">Actividad</b><div id="log">Tu restaurante está listo. Abrí las puertas para recibir al primer cliente.</div></div>
+  </aside>
+</main>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+
+const canvas=document.querySelector('#scene');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+const scene=new THREE.Scene();scene.background=new THREE.Color('#9bb7bd');scene.fog=new THREE.Fog('#9bb7bd',18,38);
+const camera=new THREE.PerspectiveCamera(45,1,.1,100);camera.position.set(10,9,13);
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,1,0);controls.enableDamping=true;controls.maxPolarAngle=Math.PI/2.05;controls.minDistance=7;controls.maxDistance=25;
+scene.add(new THREE.HemisphereLight(0xffffff,0x59636b,2));
+const sun=new THREE.DirectionalLight(0xffe1b0,3);sun.position.set(6,12,7);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+const mat=(color,roughness=.8)=>new THREE.MeshStandardMaterial({color,roughness});
+const wood=mat('#81583d'),darkWood=mat('#4d3429'),cream=mat('#e8dfce'),wall=mat('#d5c6ad'),metal=mat('#68777a'),green=mat('#456c50');
+function cube(w,h,d,x,y,z,m){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+cube(18,.3,18,0,-.2,0,mat('#657b68'));
+cube(12,.25,9,0,0,0,wood);
+cube(12,4,.25,0,2,-4.5,wall);cube(.25,4,9,-6,2,0,wall);cube(.25,4,9,6,2,0,wall);
+cube(12,.25,9,0,4,0,mat('#5a4437'));
+for(let i=-5;i<=5;i+=2.5){cube(.08,3.8,.08,i,2,-4.35,darkWood)}
+// front counter
+cube(4,.95,1.1,-2,0.65,-2.7,darkWood);cube(4.1,.12,1.2,-2,1.2,-2.7,wood);
+// tables and chairs
+function table(x,z){cube(1.45,.15,1.1,x,1,z,wood);for(const dx of [-.55,.55])for(const dz of [-.38,.38])cube(.12,.9,.12,x+dx,.45,z+dz,darkWood);
+ for(const [cx,cz] of [[x-1.1,z],[x+1.1,z]]){cube(.75,.15,.7,cx,.55,cz,green);cube(.75,.8,.12,cx,.95,cz-.3,green)}}
+table(1.8,-2);table(1.8,1);table(-2,1.4);
+// windows
+for(const x of [-3.8,0,3.8]){cube(1.5,1.7,.08,x,2.5,-4.34,mat('#8fc4d0',.25));cube(1.65,.08,.12,x,2.5,-4.25,darkWood);}
+// plants
+function plant(x,z){const pot=new THREE.Mesh(new THREE.CylinderGeometry(.25,.32,.45,16),mat('#a65c3e'));pot.position.set(x,.23,z);scene.add(pot);const stem=new THREE.Mesh(new THREE.CylinderGeometry(.04,.06,.8,8),green);stem.position.set(x,.8,z);scene.add(stem);for(let i=0;i<5;i++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),green);leaf.scale.set(1,.45,1);leaf.position.set(x+Math.cos(i*1.25)*.22,1.05+Math.sin(i)*.15,z+Math.sin(i*1.25)*.22);scene.add(leaf)}}
+plant(-4,3);plant(4,3);
+const people=[];
+function person(x,z,shirt){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.28,.7,5,10),mat(shirt));body.position.y=.8;g.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.23,16,12),mat('#d8a77f'));head.position.y=1.45;g.add(head);g.position.set(x,0,z);scene.add(g);people.push(g);return g}
+const worker=person(-2,-2.0,'#344e75');worker.rotation.y=-.5;
+let money=500,rep=50,customers=0,mood=100,isOpen=false,upgrade=0;
+const log=document.querySelector('#log');
+function say(s){log.innerHTML=s+'<br>'+log.innerHTML}
+function update(){document.querySelector('#money').textContent='$'+money;document.querySelector('#rep').textContent=rep;document.querySelector('#customers').textContent=customers;document.querySelector('#mood').textContent=mood+'%';document.querySelector('#moodBar').style.width=mood+'%';}
+function addCustomer(){const p=person(5,2+Math.random()*1.3,['#a64d45','#477c91','#a18a45'][Math.floor(Math.random()*3)]);p.userData.customer=true;p.position.set(5,0,2);const target=new THREE.Vector3(2.8,0,1.2);let t=0;const move=()=>{if(!p.parent)return;t=Math.min(t+.012,1);p.position.lerpVectors(new THREE.Vector3(5,0,2),target,t);if(t<1)requestAnimationFrame(move)};move();say('Llegó un cliente. ¡Tomá su pedido!');document.querySelector('#serveBtn').disabled=false;}
+document.querySelector('#openBtn').onclick=()=>{if(!isOpen){isOpen=true;document.querySelector('#openBtn').textContent='Cerrar restaurante';say('¡El restaurante abrió sus puertas! Llegan los primeros clientes.');addCustomer();}else{isOpen=false;document.querySelector('#openBtn').textContent='Abrir restaurante';say('Cerraste el restaurante por hoy.');document.querySelector('#serveBtn').disabled=true;}};
+document.querySelector('#serveBtn').onclick=()=>{if(!isOpen)return;money+=120+Math.floor(Math.random()*61);customers++;rep=Math.min(100,rep+2);mood=Math.max(35,mood-3);update();say('Pedido servido. El cliente pagó y se fue contento.');const old=people.find(p=>p.userData.customer);if(old){scene.remove(old);people.splice(people.indexOf(old),1)}document.querySelector('#serveBtn').disabled=true;setTimeout(()=>{if(isOpen)addCustomer()},1300);};
+document.querySelector('#upgradeBtn').onclick=()=>{if(money<300){say('No tenés suficiente dinero para esta mejora.');return;}money-=300;upgrade++;rep=Math.min(100,rep+5);const light=new THREE.PointLight(0xffd58a,1.2,7);light.position.set(1,3,1);scene.add(light);say('¡Mejoraste el salón! La reputación aumentó.');update();};
+function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(canvas.parentElement);resize();
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();update();
+</script>
+</body>
+</html>
