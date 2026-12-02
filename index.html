@@ -131,7 +131,7 @@ let seed=20261201;const rnd=()=>{let t=seed+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1
 const R=55;
 const mount=document.getElementById('game');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x8dcbd4);scene.fog=new THREE.Fog(0x9acbd0,60,170);
-const camera=new THREE.PerspectiveCamera(74,innerWidth/innerHeight,.1,400);
+const camera=new THREE.PerspectiveCamera(74,innerWidth/innerHeight,.05,400);
 camera.position.set(0,1.7,5);
 scene.add(camera);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
@@ -139,26 +139,30 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWid
 const hemi=new THREE.HemisphereLight(0xc8efff,0x5a4930,1.8);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffedc4,2.2);sun.position.set(-25,38,18);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
 const mat=(color,roughness=1)=>new THREE.MeshStandardMaterial({color,roughness});
-const sand=mat(0xd9c18b),grass=mat(0x527d42),darkGrass=mat(0x315d38),wood=mat(0x79502e),leaf=mat(0x286443),rockMat=mat(0x777c78),trunkMat=mat(0x765033),coconutMat=mat(0x6b4328);
+const sand=mat(0xd9c18b),grass=mat(0x527d42),darkGrass=mat(0x315d38),wood=mat(0x79502e),leaf=mat(0x286443),rockMat=mat(0x8e938f,.7),trunkMat=mat(0x765033,.85),coconutMat=mat(0x6b4328);
 
 // ---- Herramientas y armas en mano (vista en primera persona) ----
 const handGroup=new THREE.Group();
-handGroup.position.set(.36,-.32,-.58);
+handGroup.position.set(.32,-.28,-.48);
 camera.add(handGroup);
 
 const axeMesh=new THREE.Group();
-const axeHandle=new THREE.Mesh(new THREE.CylinderGeometry(.022,.028,.55,8),trunkMat);
-axeHandle.rotation.x=Math.PI/2.3;
-const axeHead=new THREE.Mesh(new THREE.BoxGeometry(.18,.11,.03),rockMat);
-axeHead.position.set(.06,.04,-.22);
+const axeHandle=new THREE.Mesh(new THREE.CylinderGeometry(.022,.028,.52,8),trunkMat);
+axeHandle.position.set(0,-.06,-.14);
+axeHandle.rotation.x=Math.PI/3.2;
+axeHandle.rotation.z=-.25;
+const axeHead=new THREE.Mesh(new THREE.BoxGeometry(.16,.11,.035),rockMat);
+axeHead.position.set(-.04,.08,-.34);
+axeHead.rotation.z=-.35;
 axeMesh.add(axeHandle,axeHead);
 
 const pickMesh=new THREE.Group();
 const pickHandle=new THREE.Mesh(new THREE.CylinderGeometry(.02,.026,.56,8),trunkMat);
-pickHandle.rotation.x=Math.PI/2.2;
+pickHandle.position.set(0,-.06,-.14);
+pickHandle.rotation.x=Math.PI/3.2;
 const pickHead=new THREE.Mesh(new THREE.ConeGeometry(.06,.34,5),rockMat);
 pickHead.rotation.z=Math.PI/2;
-pickHead.position.set(0,.04,-.22);
+pickHead.position.set(0,.08,-.34);
 pickMesh.add(pickHandle,pickHead);
 
 const bowMesh=new THREE.Group();
@@ -566,11 +570,11 @@ if(swingT>0){
   swingT=Math.max(0,swingT-dt);
   const k=Math.sin((1-swingT/.28)*Math.PI);
   handGroup.rotation.x=-k*.85;
-  handGroup.position.z=-.58-k*.14;
+  handGroup.position.z=-.48-k*.14;
 }else{
   const bob=(mag>.2&&player.onGround&&!sleeping)?Math.sin(now*.012)*.025:0;
   handGroup.rotation.x=0;
-  handGroup.position.set(.36,-.32+bob,-.58);
+  handGroup.position.set(.32,-.28+bob,-.48);
 }
 if(messageTimer>0){messageTimer-=dt;if(messageTimer<=0)document.getElementById('message').style.opacity=0}
 updateAudio(now);if(mapPanel.style.display==='flex')drawMap();water.position.y=-.35+Math.sin(now*.0006)*.035;renderer.render(scene,camera)}
