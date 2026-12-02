@@ -346,7 +346,7 @@ function dropRawMeat(x,z,count=1){
   }
 }
 function nearestDroppedMeat(){
-  let best=null,bd=3.2;
+  let best=null,bd=3.4;
   for(const m of droppedMeat){
     if(!m.active)continue;
     const d=Math.hypot(m.x-player.x,m.z-player.z);
@@ -407,7 +407,7 @@ function landSpear(x,z,yaw){
   droppedSpears.push({x,z,yaw,mesh:holder,ring:body.userData.ring,beam:body.userData.beam,active:true});
 }
 function nearestDroppedSpear(){
-  let best=null,bd=3.2;
+  let best=null,bd=3.4;
   for(const s of droppedSpears){
     if(!s.active)continue;
     const d=Math.hypot(s.x-player.x,s.z-player.z);
@@ -426,7 +426,7 @@ function damageAnimal(an,dmg,dropX,dropZ){
   }
   an.alive=false;
   an.aggro=false;
-  an.respawnT=an.kind==='boar'?95:75;
+  an.respawnT=an.kind==='boar'?80:60;
   an.mesh.visible=false;
   const meatCount=an.kind==='boar'?2:1;
   dropRawMeat(dropX??an.x,dropZ??an.z,meatCount);
@@ -485,7 +485,7 @@ const island=new THREE.Mesh(new THREE.CylinderGeometry(60,68,3.2,96,1),sand);isl
 const foam=new THREE.Mesh(new THREE.RingGeometry(60.2,63.5,64),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.28,side:THREE.DoubleSide}));foam.rotation.x=-Math.PI/2;foam.position.y=-.29;scene.add(foam);
 const inland=new THREE.Mesh(new THREE.CylinderGeometry(42,47,2.3,64,1),grass);inland.position.y=-1.1;inland.receiveShadow=true;scene.add(inland);
 for(let i=0;i<36;i++){const a=i/36*Math.PI*2;const p=new THREE.Mesh(new THREE.CircleGeometry(4+rnd()*3,16),sand);p.rotation.x=-Math.PI/2;p.position.set(Math.cos(a)*47,.02,Math.sin(a)*47);scene.add(p)}
-const springs=[[12,-10],[-30,14],[20,31],[-16,-33]],nearSpring=()=>springs.some(([sx,sz])=>Math.hypot(player.x-sx,player.z-sz)<4.2);
+const springs=[[12,-10],[-30,14],[20,31],[-16,-33]],nearSpring=()=>springs.some(([sx,sz])=>Math.hypot(player.x-sx,player.z-sz)<4.8);
 const inSpring=r=>springs.slice(1).some(([sx,sz])=>Math.hypot(r.x-sx,r.z-sz)<4.5);
 const bankM=mat(0x8c9b73),rimM=mat(0x667d55),watM=new THREE.MeshStandardMaterial({color:0x42b7c4,roughness:.22,metalness:.08,transparent:true,opacity:.9});
 for(const [sx,sz] of springs){const bank=new THREE.Mesh(new THREE.CircleGeometry(3.1,32),bankM),wt=new THREE.Mesh(new THREE.CircleGeometry(2.55,32),watM),rim=new THREE.Mesh(new THREE.TorusGeometry(2.65,.12,8,32),rimM);bank.rotation.x=wt.rotation.x=-Math.PI/2;rim.rotation.x=Math.PI/2;bank.position.set(sx,.07,sz);wt.position.set(sx,.09,sz);rim.position.set(sx,.13,sz);scene.add(bank,wt,rim)}
@@ -526,10 +526,18 @@ function addPalm(x,z){
 }
 for(let i=0;i<60;i++){const a=rnd()*Math.PI*2,r=8+rnd()*42;addPalm(Math.cos(a)*r,Math.sin(a)*r)}
 function addRock(x,z,s=1){if(!free(x,z))return;const m=new THREE.Mesh(rockGeo(s),rockMats[Math.floor(rv()*3)]);m.position.set(x,s*.45,z);m.rotation.y=rv()*6.28;m.scale.set(1,.75,.9);m.castShadow=true;m.receiveShadow=true;scene.add(m);const res={type:'stone',x,z,y:0,mesh:m,active:true,label:'Piedra'};resources.push(res);obstacles.push({x,z,r:s*.9,res})}
-for(let i=0;i<42;i++){const a=rnd()*Math.PI*2,r=7+rnd()*47;addRock(Math.cos(a)*r,Math.sin(a)*r,.45+rnd()*.7)}
+for(let i=0;i<46;i++){const a=rnd()*Math.PI*2,r=6+rnd()*48;addRock(Math.cos(a)*r,Math.sin(a)*r,.45+rnd()*.7)}
 function addCoconut(x,z){if(!free(x,z))return;const m=new THREE.Mesh(new THREE.SphereGeometry(.27,10,8),coconutMat);m.position.set(x,.28,z);m.castShadow=true;scene.add(m);resources.push({type:'coconut',x,z,y:0,mesh:m,active:true,label:'Coco'})}
-for(let i=0;i<30;i++){const a=rnd()*Math.PI*2,r=5+rnd()*49;addCoconut(Math.cos(a)*r,Math.sin(a)*r)}
-for(let i=0;i<26;i++){const a=rnd()*Math.PI*2,r=43+rnd()*10,x=Math.cos(a)*r,z=Math.sin(a)*r;const m=new THREE.Mesh(new THREE.CylinderGeometry(.12,.16,1.6,7),wood);m.rotation.z=Math.PI/2;m.rotation.y=rnd()*3;m.position.set(x,.15,z);m.castShadow=true;scene.add(m);resources.push({type:'wood',x,z,y:0,mesh:m,active:true,label:'Madera'})}
+for(let i=0;i<36;i++){const a=rnd()*Math.PI*2,r=5+rnd()*49;addCoconut(Math.cos(a)*r,Math.sin(a)*r)}
+for(let i=0;i<32;i++){const a=rnd()*Math.PI*2,r=42+rnd()*12,x=Math.cos(a)*r,z=Math.sin(a)*r;const m=new THREE.Mesh(new THREE.CylinderGeometry(.12,.16,1.6,7),wood);m.rotation.z=Math.PI/2;m.rotation.y=rnd()*3;m.position.set(x,.15,z);m.castShadow=true;scene.add(m);resources.push({type:'wood',x,z,y:0,mesh:m,active:true,label:'Madera'})}
+
+// Recursos iniciales cerca del punto de partida para facilitar los primeros minutos
+addCoconut(2.2,3.4);addCoconut(-2.4,4.1);addCoconut(3.6,6.8);
+addRock(-2.1,2.8,.65);addRock(2.8,2.2,.6);
+const starterLog=new THREE.Mesh(new THREE.CylinderGeometry(.12,.16,1.6,7),wood);
+starterLog.rotation.z=Math.PI/2;starterLog.rotation.y=.6;starterLog.position.set(-1.8,0.15,6.6);starterLog.castShadow=true;scene.add(starterLog);
+resources.push({type:'wood',x:-1.8,z:6.6,y:0,mesh:starterLog,active:true,label:'Madera'});
+
 for(const r of resources){if(inSpring(r)){r.active=false;r.mesh.visible=false}}
 const dm=new THREE.Object3D(),gc=new THREE.Color();
 const bladeG=r=>{const g=new THREE.PlaneGeometry(.16,.6,1,2),p=g.attributes.position;for(let i=0;i<p.count;i++){const t=(p.getY(i)+.3)/.6;p.setXYZ(i,p.getX(i)*(1-.85*t),p.getY(i)+.3,t*t*.18)}g.computeVertexNormals();g.rotateY(r);return paint(g,(c,x,y)=>{c.set(0x3f7a35).lerp(new THREE.Color(0x8fcf63),Math.min(1,y/.6))})};
@@ -546,7 +554,8 @@ bushes.count=bn;bushes.frustumCulled=false;scene.add(bushes);
 const wreck=new THREE.Group();const hull=new THREE.Mesh(new THREE.BoxGeometry(3,.55,1.1),wood);hull.rotation.z=-.18;hull.position.y=.4;wreck.add(hull);const mast=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,2.7,6),trunkMat);mast.position.set(0,1.7,0);mast.rotation.z=.3;wreck.add(mast);wreck.position.set(-18,0,48);wreck.rotation.y=.7;scene.add(wreck);
 for(let i=0;i<9;i++){const a=i/9*Math.PI*2;const m=new THREE.Mesh(new THREE.ConeGeometry(2+rnd()*2,7+rnd()*7,5),mat(0x55766d));m.position.set(Math.cos(a)*100,3,Math.sin(a)*100);scene.add(m)}
 
-const player={x:0,z:5,yaw:0,pitch:0,vy:0,onGround:true,health:100,hunger:100,thirst:100,wood:0,stone:0,coconut:0,rawMeat:0,cookedMeat:0,water:0,canteen:0,axe:0,pick:0,bow:0,arrows:0,spears:0,equipped:'none'};
+// Arranque más amable: algunos recursos básicos listos y desgaste lento al principio
+const player={x:0,z:5,yaw:0,pitch:0,vy:0,onGround:true,health:100,hunger:100,thirst:100,wood:3,stone:2,coconut:2,rawMeat:0,cookedMeat:0,water:2,canteen:1,axe:0,pick:0,bow:0,arrows:0,spears:0,equipped:'none'};
 camera.position.set(player.x,1.7,player.z);
 
 const EQ_LABELS={none:'🖐️ Mano',axe:'🪓 Hacha',pick:'⛏️ Pico',bow:'🏹 Arco',spear:'🔱 Lanza'};
@@ -585,9 +594,9 @@ function cycleEquip(){
 }
 document.getElementById('eqBtn').onclick=cycleEquip;
 
-let running=false,paused=false,dead=false,elapsed=0,last=performance.now(),messageTimer=0,saveClock=0,raining=false,rainK=0,weatherT=70+Math.random()*50,wl='',dayLight=1,sleeping=false,won=0,pname='',stepT=0,storageWarned=false;
+let running=false,paused=false,dead=false,elapsed=0,last=performance.now(),messageTimer=0,saveClock=0,raining=false,rainK=0,weatherT=95+Math.random()*55,wl='',dayLight=1,sleeping=false,won=0,pname='',stepT=0,storageWarned=false;
 const builtObjects=[];
-function say(t){const e=document.getElementById('message');e.textContent=t;e.style.opacity=1;messageTimer=2.3}
+function say(t){const e=document.getElementById('message');e.textContent=t;e.style.opacity=1;messageTimer=2.5}
 function warnStorage(){
   if(storageWarned)return;
   storageWarned=true;
@@ -691,14 +700,14 @@ function updateHud(){
   updateEquipBtn();
 }
 function nearest(){
-  let best=null,bd=3.2;
+  let best=null,bd=3.6;
   const fx=-Math.sin(player.yaw),fz=-Math.cos(player.yaw);
   for(const r of resources){
     if(!r.active)continue;
     const dx=r.x-player.x,dz=r.z-player.z,d=Math.hypot(dx,dz);
     if(d<bd&&d>0.001){
       const dot=(dx/d)*fx+(dz/d)*fz;
-      if(dot>0.15||d<1.1){bd=d;best=r}
+      if(dot>0.05||d<1.3){bd=d;best=r}
     }
   }
   return best;
@@ -771,30 +780,30 @@ function collect(){
   if(!player.axe){say('Necesitás un hacha 🪓 para talar. Construila desde la mochila.');return}
   if(player.equipped!=='axe'){say('Equipá el hacha 🪓 para talar (botón o tecla Q).');return}
   r.hp++;r.shake=.3;triggerSwing();SFX.chop();
-  if(r.hp<3){say('🪓 Golpe '+r.hp+'/3');return}
-  r.active=false;r.hp=0;r.mesh.visible=false;r.t=150;player.wood+=4;updateHud();say('¡Talaste la palmera! +4 🪵 Va a volver a crecer.');SFX.collect();saveGame();return}
+  if(r.hp<2){say('🪓 Golpe '+r.hp+'/2');return}
+  r.active=false;r.hp=0;r.mesh.visible=false;r.t=110;player.wood+=5;updateHud();say('¡Talaste la palmera! +5 🪵 Va a volver a crecer.');SFX.collect();saveGame();return}
  const usePick=r.type==='stone'&&player.pick&&player.equipped==='pick';
  if(usePick)triggerSwing();
- r.active=false;r.mesh.visible=false;if(r.type==='wood')player.wood+=2;if(r.type==='stone')player.stone+=usePick?2:1;if(r.type==='coconut')player.coconut++;updateHud();say('Recogiste: '+r.label+(usePick?' x2 ⛏️':''));SFX.collect();saveGame()}
+ r.active=false;r.mesh.visible=false;if(r.type==='wood')player.wood+=2;if(r.type==='stone')player.stone+=usePick?3:2;if(r.type==='coconut')player.coconut++;updateHud();say('Recogiste: '+r.label+(r.type==='stone'?' x'+(usePick?3:2):''));SFX.collect();saveGame()}
 function eat(){
  if(player.cookedMeat>0){
   player.cookedMeat--;
-  player.hunger=Math.min(100,player.hunger+42);
-  player.health=Math.min(100,player.health+15);
-  say('Comiste carne asada 🍖 (+42 hambre, +15 salud).');
+  player.hunger=Math.min(100,player.hunger+48);
+  player.health=Math.min(100,player.health+18);
+  say('Comiste carne asada 🍖 (+48 hambre, +18 salud).');
   SFX.eat();updateHud();saveGame();return;
  }
  if(player.coconut>0){
   player.coconut--;
-  player.hunger=Math.min(100,player.hunger+24);
-  player.thirst=Math.min(100,player.thirst+8);
+  player.hunger=Math.min(100,player.hunger+30);
+  player.thirst=Math.min(100,player.thirst+14);
   say('Comiste un coco 🥥.');
   SFX.eat();updateHud();saveGame();return;
  }
  if(player.rawMeat>0){
   player.rawMeat--;
-  player.hunger=Math.min(100,player.hunger+14);
-  player.health=Math.max(0,player.health-8);
+  player.hunger=Math.min(100,player.hunger+18);
+  player.health=Math.max(0,player.health-4);
   say('Comiste carne cruda 🥩: mejor asala en una fogata 🔥.');
   SFX.eat();updateHud();saveGame();return;
  }
@@ -811,9 +820,9 @@ function cookMeat(){
  say('¡Asaste carne! Ahora tenés carne asada 🍖.');
 }
 function drink(){
- if(player.water>0){player.water--;player.thirst=Math.min(100,player.thirst+40);say('Bebiste agua de tu mochila.');SFX.drink();updateHud();saveGame();return}
- if(nearSpring()){player.thirst=Math.min(100,player.thirst+55);say('Tomaste agua fresca del manantial.');SFX.drink();updateHud();saveGame();return}
- if(rainK>.5){player.thirst=Math.min(100,player.thirst+30);say('Bebiste agua de lluvia.');SFX.drink();updateHud();saveGame();return}
+ if(player.water>0){player.water--;player.thirst=Math.min(100,player.thirst+45);say('Bebiste agua de tu mochila.');SFX.drink();updateHud();saveGame();return}
+ if(nearSpring()){player.thirst=Math.min(100,player.thirst+60);say('Tomaste agua fresca del manantial.');SFX.drink();updateHud();saveGame();return}
+ if(rainK>.4){player.thirst=Math.min(100,player.thirst+35);say('Bebiste agua de lluvia.');SFX.drink();updateHud();saveGame();return}
  say('No tenés agua. Buscá un manantial: mirá el mapa 🗺️ para ver dónde hay.');
 }
 document.getElementById('collect').onclick=collect;document.getElementById('eat').onclick=eat;document.getElementById('drink').onclick=drink;
@@ -826,17 +835,17 @@ document.getElementById('openCraft').onclick=()=>{closeBag();renderRecipes();cra
 document.getElementById('craftClose').onclick=()=>craftPanel.style.display='none';
 craftPanel.addEventListener('pointerdown',e=>{if(e.target===craftPanel)craftPanel.style.display='none'});
 const recipes=[
-{id:'axe',name:'🪓 Hacha',cost:{wood:4,stone:2},desc:'Con RECOGER talás palmeras (3 golpes): 4 maderas cada una. Vuelven a crecer.'},
-{id:'pick',name:'⛏️ Pico',cost:{wood:3,stone:4},desc:'Si lo llevás equipado, las piedras te rinden el doble al recogerlas.'},
-{id:'bow',name:'🏹 Arco',cost:{wood:5,stone:1},desc:'Arma a distancia. Equipala con el botón o la tecla Q.'},
-{id:'arrows',name:'➳ Flechas (x5)',cost:{wood:2,stone:2},desc:'Fabricá 5 flechas para usar con tu arco.'},
-{id:'spear',name:'🔱 Lanza',cost:{wood:3,stone:1},desc:'Arma arrojadiza. Equipala con el botón o la tecla Q y lanzala con DISPARAR.'},
+{id:'axe',name:'🪓 Hacha',cost:{wood:3,stone:1},desc:'Con RECOGER talás palmeras (2 golpes): 5 maderas cada una. Vuelven a crecer.'},
+{id:'pick',name:'⛏️ Pico',cost:{wood:2,stone:3},desc:'Si lo llevás equipado, las piedras te rinden el triple al recogerlas.'},
+{id:'bow',name:'🏹 Arco',cost:{wood:4,stone:1},desc:'Arma a distancia. Equipala con el botón o la tecla Q.'},
+{id:'arrows',name:'➳ Flechas (x6)',cost:{wood:2,stone:1},desc:'Fabricá 6 flechas para usar con tu arco.'},
+{id:'spear',name:'🔱 Lanza',cost:{wood:2,stone:1},desc:'Arma arrojadiza. Equipala con el botón o la tecla Q y lanzala con DISPARAR.'},
 {id:'fence',name:'🚧 Cerca',cost:{wood:2,stone:0},desc:'Tramo de cerca. Con RECOGER cerca la podés quitar y recuperar 2 🪵.'},
-{id:'campfire',name:'🔥 Fogata',cost:{wood:4,stone:3},desc:'Ilumina de noche, da calor y te deja asar carne cruda 🥩 → 🍖.'},
-{id:'shelter',name:'⛺ Refugio',cost:{wood:8,stone:2},desc:'Un refugio sencillo para tu campamento.'},
-{id:'crate',name:'📦 Caja de suministros',cost:{wood:5,stone:1},desc:'Una caja para marcar tu zona de campamento.'},
-{id:'canteen',name:'🫙 Cantimplora',cost:{wood:3,stone:0},desc:'Llevá agua del manantial (hasta 4). Se llena con RECOGER junto al agua.'},
-{id:'raft',name:'⛵ Balsa',cost:{wood:30,stone:8},desc:'Tu boleto para escapar. Se construye en la orilla de la playa. Para zarpar necesitás la cantimplora llena y 3 cocos.'}
+{id:'campfire',name:'🔥 Fogata',cost:{wood:3,stone:2},desc:'Ilumina de noche, da calor y te deja asar carne cruda 🥩 → 🍖.'},
+{id:'shelter',name:'⛺ Refugio',cost:{wood:6,stone:2},desc:'Un refugio sencillo para tu campamento.'},
+{id:'crate',name:'📦 Caja de suministros',cost:{wood:4,stone:1},desc:'Una caja para marcar tu zona de campamento.'},
+{id:'canteen',name:'🫙 Cantimplora',cost:{wood:2,stone:0},desc:'Llevá agua del manantial (hasta 4). Se llena con RECOGER junto al agua.'},
+{id:'raft',name:'⛵ Balsa',cost:{wood:24,stone:6},desc:'Tu boleto para escapar. Se construye en la orilla de la playa. Para zarpar necesitás la cantimplora llena y 3 cocos.'}
 ];
 const TOOLS=['canteen','axe','pick','bow'];
 function canCraft(r){return !(TOOLS.includes(r.id)&&player[r.id])&&!(r.id==='raft'&&builtObjects.some(g=>g.userData.recipe==='raft'))&&Object.entries(r.cost).every(([k,v])=>player[k]>=v)}
@@ -934,13 +943,13 @@ else obstacles.push({x,z,r:id==='raft'?1.1:.7});
 return g;
 }
 const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
-const randomLoot=()=>({wood:ri(0,4),stone:ri(0,3),coconut:ri(1,4)});
+const randomLoot=()=>({wood:ri(1,4),stone:ri(1,3),coconut:ri(2,4)});
 function craft(id){
 const r=recipes.find(x=>x.id===id);if(!r||!canCraft(r)){say('No tenés suficientes materiales.');return}
 if(id==='raft'&&Math.hypot(player.x,player.z)<48){say('La balsa se construye en la orilla. Caminá hasta la playa.');return}
 if(id==='fence'){startFencePlacement();return}
 for(const [k,v] of Object.entries(r.cost))player[k]-=v;
-if(id==='arrows'){player.arrows+=5;syncHandModel();updateHud();saveGame();renderRecipes();SFX.build();say('¡Fabricaste +5 flechas ➳!'+(!player.bow?' Recordá fabricar el arco.':''));return}
+if(id==='arrows'){player.arrows+=6;syncHandModel();updateHud();saveGame();renderRecipes();SFX.build();say('¡Fabricaste +6 flechas ➳!'+(!player.bow?' Recordá fabricar el arco.':''));return}
 if(id==='spear'){player.spears++;player.equipped='spear';syncHandModel();updateHud();saveGame();renderRecipes();SFX.build();say('¡Fabricaste una lanza 🔱 y la equipaste!');return}
 if(TOOLS.includes(id)){
   player[id]=1;
@@ -998,7 +1007,7 @@ function ctxAction(){
   return null;
 }
 function sleep(){const hr=hourNow();if(!(hr>=19||hr<6)){say('Solo podés dormir de noche (desde las 19:00).');return}
-if(player.hunger<15||player.thirst<15){say('Tenés demasiada hambre o sed para dormir.');return}
+if(player.hunger<10||player.thirst<10){say('Tenés demasiada hambre o sed para dormir.');return}
 sleeping=true;sleepOv.style.opacity=1;sleepOv.style.pointerEvents='auto'}
 function wake(msg){sleeping=false;sleepOv.style.opacity=0;sleepOv.style.pointerEvents='none';say(msg||'Te despertaste.');saveGame()}
 sleepOv.onclick=()=>{if(sleeping)wake('Te despertaste.')};
@@ -1135,7 +1144,7 @@ function startGame(name){
   document.getElementById('start').style.display='none';
   running=true;
   last=performance.now();
-  say(sd?'Hola de nuevo, '+name+'. ¡A seguir sobreviviendo!':'Explorá la isla, '+name+'. Con madera y piedra construí un hacha 🪓 para talar palmeras. Tu meta: construir una balsa y escapar.');
+  say(sd?'Hola de nuevo, '+name+'. ¡A seguir sobreviviendo!':'¡Bienvenido, '+name+`! Tenés recursos iniciales y cocos/piedras cerca. Hacé un hacha 🪓 en Construcción para talar.`);
 }
 
 function cleanProfileName(raw){
@@ -1198,34 +1207,34 @@ function updateAnimals(dt,now){
     const dxP=player.x-an.x,dzP=player.z-an.z,distP=Math.hypot(dxP,dzP);
     let spd=an.kind==='crab'?1.15:(an.kind==='boar'?1.4:1.55);
     if(an.kind==='boar'){
-      if(distP<7.5)an.aggro=true;
+      if(distP<6.2)an.aggro=true;
       else if(distP>13.5)an.aggro=false;
       if(an.aggro&&distP>.01){
         an.yaw=Math.atan2(dxP,dzP);
-        spd=3.45;
-        if(distP<1.38&&an.attackCd<=0&&!sleeping){
-          an.attackCd=1.35;
-          player.health=Math.max(0,player.health-14);
+        spd=3.1;
+        if(distP<1.35&&an.attackCd<=0&&!sleeping){
+          an.attackCd=1.8;
+          player.health=Math.max(0,player.health-9);
           SFX.hit();
-          say('¡Un jabalí te embistió! (-14 salud)');
+          say('¡Un jabalí te embistió! (-9 salud)');
         }
       }else{
         an.aiT-=dt;
         if(an.aiT<=0){an.aiT=1.5+rnd()*2.5;an.yaw+=((rnd()-.5)*2.2)}
       }
-    }else if(distP<4.2&&distP>.01){
+    }else if(distP<3.5&&distP>.01){
       if(an.kind==='crab'){
         an.yaw=Math.atan2(dxP,dzP);
-        spd=1.9;
-        if(distP<1.25&&an.attackCd<=0&&!sleeping){
-          an.attackCd=1.8;
-          player.health=Math.max(0,player.health-6);
+        spd=1.7;
+        if(distP<1.22&&an.attackCd<=0&&!sleeping){
+          an.attackCd=2.2;
+          player.health=Math.max(0,player.health-4);
           SFX.hit();
-          say('¡Un cangrejo te mordió! (-6 salud)');
+          say('¡Un cangrejo te mordió! (-4 salud)');
         }
       }else{
         an.yaw=Math.atan2(-dxP,-dzP);
-        spd=2.4;
+        spd=2.2;
       }
     }else{
       an.aiT-=dt;
@@ -1264,17 +1273,19 @@ if(mag>.4&&player.onGround&&!sleeping){stepT+=dt*Math.min(1,mag/speed);if(stepT>
 player.vy-=14*dt;camera.position.y+=player.vy*dt;if(camera.position.y<1.7){camera.position.y=1.7;player.vy=0;player.onGround=true}
 camera.position.x=player.x;camera.position.z=player.z;camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
 updateFenceGhost();
-const dk=sleeping?10:1;player.hunger=Math.max(0,player.hunger-dt*.11*dk);player.thirst=Math.max(0,player.thirst-dt*.17*dk);
+// Desgaste gradual: más suave en los primeros minutos hasta armar recursos
+const earlyScale=Math.min(1,0.45+elapsed/180);
+const dk=sleeping?8:1;player.hunger=Math.max(0,player.hunger-dt*.065*dk*earlyScale);player.thirst=Math.max(0,player.thirst-dt*.095*dk*earlyScale);
 const nearFire=!!nearOf('campfire',4.5);
 const coldRisk=!nearFire&&!insideShelter()&&(rainK>.4||dayLight<.15);
-if(sleeping){if(player.hunger===0||player.thirst===0)wake('Te despertaste: tenías demasiada hambre o sed.');else player.health=Math.min(100,player.health+dt*4.5)}
-else if(player.hunger===0||player.thirst===0)player.health=Math.max(0,player.health-dt*.55);
-else if(coldRisk)player.health=Math.max(0,player.health-dt*.18);
-else if(nearFire)player.health=Math.min(100,player.health+dt*.12);
+if(sleeping){if(player.hunger===0||player.thirst===0)wake('Te despertaste: tenías demasiada hambre o sed.');else player.health=Math.min(100,player.health+dt*5)}
+else if(player.hunger===0||player.thirst===0)player.health=Math.max(0,player.health-dt*.25);
+else if(coldRisk)player.health=Math.max(0,player.health-dt*.07*earlyScale);
+else if(nearFire)player.health=Math.min(100,player.health+dt*.16);
 if(player.health<=0){dead=true;running=false;SFX.dead();try{localStorage.removeItem(SAVE_KEY)}catch(e){}document.getElementById('over').style.display='flex'}
 const minutes=Math.floor(elapsed*2.2),totalHours=8+Math.floor(minutes/60),hour=totalHours%24,min=minutes%60,day=Math.floor(totalHours/24)+1;document.getElementById('day').textContent=`DÍA ${day} · ${String(hour).padStart(2,'0')}:${String(min).padStart(2,'0')}`;
 const sn=Math.sin((hour+min/60-6)/12*Math.PI),d=Math.max(0,Math.min(1,(sn+.2)/.6));dayLight=d;if(sleeping&&hour>=7&&hour<19)wake('Amaneció. Dormiste bien.');
-weatherT-=dt;if(weatherT<=0){raining=!raining;weatherT=raining?40+Math.random()*50:70+Math.random()*80;say(raining?'Empieza a llover. Podés beber agua de lluvia.':'Dejó de llover.')}
+weatherT-=dt;if(weatherT<=0){raining=!raining;weatherT=raining?40+Math.random()*50:90+Math.random()*80;say(raining?'Empieza a llover. Podés beber agua de lluvia.':'Dejó de llover.')}
 rainK+=((raining?1:0)-rainK)*Math.min(1,dt*.8);const wet=1-.4*rainK;
 const nl=raining?'🌧️ Lluvia':(d>.05?'☀️ Despejado':'🌙 Noche despejada');if(nl!==wl){wl=nl;document.getElementById('weather').textContent=nl}
 sun.intensity=(.18+2.05*d)*wet;hemi.intensity=(.58+1.25*d)*wet;
