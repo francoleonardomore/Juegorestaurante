@@ -203,12 +203,21 @@ nockedTip.rotation.x=-Math.PI/2;
 nockedTip.position.set(.03,0,-.29);
 bowMesh.add(bowLimb,bowString,nockedArrow,nockedTip);
 
-axeMesh.visible=pickMesh.visible=bowMesh.visible=false;
-handGroup.add(axeMesh,pickMesh,bowMesh);
+const spearMesh=new THREE.Group();
+const spearShaft=new THREE.Mesh(new THREE.CylinderGeometry(.013,.016,.85,7),trunkMat);
+spearShaft.rotation.x=Math.PI/2;
+spearShaft.position.set(0,-.02,-.18);
+const spearHead=new THREE.Mesh(new THREE.ConeGeometry(.032,.14,6),rockMat);
+spearHead.rotation.x=-Math.PI/2;
+spearHead.position.set(0,-.02,-.65);
+spearMesh.add(spearShaft,spearHead);
+
+axeMesh.visible=pickMesh.visible=bowMesh.visible=spearMesh.visible=false;
+handGroup.add(axeMesh,pickMesh,bowMesh,spearMesh);
 let swingT=0;
 function triggerSwing(){swingT=.28}
 
-// ---- Flechas disparadas ----
+// ---- Flechas y lanzas disparadas ----
 const arrows=[];
 function shootArrow(){
   if(player.arrows<=0){say('No tenés flechas ➳. Fabricá en Construcción.');return}
@@ -228,6 +237,28 @@ function shootArrow(){
   arrowGroup.lookAt(startPos.clone().add(dir));
   scene.add(arrowGroup);
   arrows.push({mesh:arrowGroup,vel:dir.multiplyScalar(28),life:3});
+  syncHandModel();
+  updateHud();
+  saveGame();
+}
+function throwSpear(){
+  if(player.spears<=0){say('No tenés lanzas 🔱. Fabricá en Construcción.');return}
+  player.spears--;
+  triggerSwing();
+  const dir=new THREE.Vector3();
+  camera.getWorldDirection(dir);
+  const spearGroup=new THREE.Group();
+  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.014,.016,.9,7),trunkMat);
+  shaft.rotation.x=Math.PI/2;
+  const tip=new THREE.Mesh(new THREE.ConeGeometry(.034,.15,6),rockMat);
+  tip.rotation.x=-Math.PI/2;
+  tip.position.z=-.5;
+  spearGroup.add(shaft,tip);
+  const startPos=camera.position.clone().addScaledVector(dir,.7);
+  spearGroup.position.copy(startPos);
+  spearGroup.lookAt(startPos.clone().add(dir));
+  scene.add(spearGroup);
+  arrows.push({mesh:spearGroup,vel:dir.multiplyScalar(22),life:3.2});
   syncHandModel();
   updateHud();
   saveGame();
@@ -311,15 +342,16 @@ bushes.count=bn;bushes.frustumCulled=false;scene.add(bushes);
 const wreck=new THREE.Group();const hull=new THREE.Mesh(new THREE.BoxGeometry(3,.55,1.1),wood);hull.rotation.z=-.18;hull.position.y=.4;wreck.add(hull);const mast=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,2.7,6),trunkMat);mast.position.set(0,1.7,0);mast.rotation.z=.3;wreck.add(mast);wreck.position.set(-18,0,48);wreck.rotation.y=.7;scene.add(wreck);
 for(let i=0;i<9;i++){const a=i/9*Math.PI*2;const m=new THREE.Mesh(new THREE.ConeGeometry(2+rnd()*2,7+rnd()*7,5),mat(0x55766d));m.position.set(Math.cos(a)*100,3,Math.sin(a)*100);scene.add(m)}
 
-const player={x:0,z:5,yaw:0,pitch:0,vy:0,onGround:true,health:100,hunger:100,thirst:100,wood:0,stone:0,coconut:0,water:0,canteen:0,axe:0,pick:0,bow:0,arrows:0,equipped:'none'};
+const player={x:0,z:5,yaw:0,pitch:0,vy:0,onGround:true,health:100,hunger:100,thirst:100,wood:0,stone:0,coconut:0,water:0,canteen:0,axe:0,pick:0,bow:0,arrows:0,spears:0,equipped:'none'};
 camera.position.set(player.x,1.7,player.z);
 
-const EQ_LABELS={none:'🖐️ Mano',axe:'🪓 Hacha',pick:'⛏️ Pico',bow:'🏹 Arco'};
+const EQ_LABELS={none:'🖐️ Mano',axe:'🪓 Hacha',pick:'⛏️ Pico',bow:'🏹 Arco',spear:'🔱 Lanza'};
 function ownedSlots(){
   const s=['none'];
   if(player.axe)s.push('axe');
   if(player.pick)s.push('pick');
   if(player.bow)s.push('bow');
+  if(player.spears>0)s.push('spear');
   return s;
 }
 function syncHandModel(){
@@ -328,9 +360,10 @@ function syncHandModel(){
   axeMesh.visible=player.equipped==='axe';
   pickMesh.visible=player.equipped==='pick';
   bowMesh.visible=player.equipped==='bow';
+  spearMesh.visible=player.equipped==='spear'&&player.spears>0;
   nockedArrow.visible=nockedTip.visible=player.bow&&player.arrows>0;
   const collectBtn=document.getElementById('collect');
-  if(collectBtn)collectBtn.textContent=player.equipped==='bow'?'DISPARAR':'RECOGER';
+  if(collectBtn)collectBtn.textContent=(player.equipped==='bow'||player.equipped==='spear')?'DISPARAR':'RECOGER';
 }
 function updateEquipBtn(){
   const btn=document.getElementById('eqBtn');
@@ -360,7 +393,7 @@ let SAVE_KEY=null;
 function saveGame(){
  if(dead||!SAVE_KEY)return;
  try{
-  const data={player:{x:player.x,z:player.z,yaw:player.yaw,pitch:player.pitch,health:player.health,hunger:player.hunger,thirst:player.thirst,wood:player.wood,stone:player.stone,coconut:player.coconut,water:player.water,canteen:player.canteen,axe:player.axe,pick:player.pick,bow:player.bow,arrows:player.arrows,equipped:player.equipped},elapsed,won,resources:resources.map(r=>r.active),regrow:resources.map(r=>r.type==='tree'&&!r.active?Math.round(Math.min(r.t,1e9)):0),built:builtObjects.map(g=>({x:g.position.x,z:g.position.z,id:g.userData.recipe||'crate',store:g.userData.store,rotY:g.rotation.y||0}))};
+  const data={player:{x:player.x,z:player.z,yaw:player.yaw,pitch:player.pitch,health:player.health,hunger:player.hunger,thirst:player.thirst,wood:player.wood,stone:player.stone,coconut:player.coconut,water:player.water,canteen:player.canteen,axe:player.axe,pick:player.pick,bow:player.bow,arrows:player.arrows,spears:player.spears,equipped:player.equipped},elapsed,won,resources:resources.map(r=>r.active),regrow:resources.map(r=>r.type==='tree'&&!r.active?Math.round(Math.min(r.t,1e9)):0),built:builtObjects.map(g=>({x:g.position.x,z:g.position.z,id:g.userData.recipe||'crate',store:g.userData.store,rotY:g.rotation.y||0}))};
   localStorage.setItem(SAVE_KEY,JSON.stringify(data));
  }catch(err){warnStorage()}
 }
@@ -382,7 +415,8 @@ function updateHud(){
   const gear=[
     player.axe?'🪓 Hacha':'',
     player.pick?'⛏️ Pico':'',
-    player.bow?`🏹 Arco (${player.arrows} ➳)`:(!player.bow&&player.arrows?`➳ ${player.arrows} flechas`:'')
+    player.bow?`🏹 Arco (${player.arrows} ➳)`:(!player.bow&&player.arrows?`➳ ${player.arrows} flechas`:''),
+    player.spears>0?`🔱 Lanza (${player.spears})`:''
   ].filter(Boolean).join(' · ');
   document.getElementById('items').innerHTML=`🪵 ${player.wood} &nbsp; 🪨 ${player.stone}<br>🥥 ${player.coconut} &nbsp; 💧 ${player.water}${player.canteen?'/4':''}`+(gear?`<br>${gear}`:'');
   updateEquipBtn();
@@ -403,6 +437,7 @@ function nearest(){
 function collect(){
  if(!running||paused)return;
  if(player.equipped==='bow'){shootArrow();return}
+ if(player.equipped==='spear'){throwSpear();return}
  const r=nearest();if(!r){
   if(nearCrate()){openCrate();return}
   if(nearSpring()){if(!player.canteen){say('Necesitás una cantimplora. Construila desde la mochila.');return}if(player.water>=4){say('La cantimplora ya está llena.');return}player.water=4;updateHud();say('Llenaste la cantimplora.');SFX.drink();saveGame();return}
@@ -437,6 +472,7 @@ const recipes=[
 {id:'pick',name:'⛏️ Pico',cost:{wood:3,stone:4},desc:'Si lo llevás equipado, las piedras te rinden el doble al recogerlas.'},
 {id:'bow',name:'🏹 Arco',cost:{wood:5,stone:1},desc:'Arma a distancia. Equipala con el botón o la tecla Q.'},
 {id:'arrows',name:'➳ Flechas (x5)',cost:{wood:2,stone:2},desc:'Fabricá 5 flechas para usar con tu arco.'},
+{id:'spear',name:'🔱 Lanza',cost:{wood:3,stone:1},desc:'Arma arrojadiza. Equipala con el botón o la tecla Q y lanzala con DISPARAR.'},
 {id:'fence',name:'🚧 Cerca',cost:{wood:2,stone:0},desc:'Tramo de cerca para ir cerrando un lugar o delimitar tu zona.'},
 {id:'campfire',name:'🔥 Fogata',cost:{wood:4,stone:3},desc:'Una fogata para iluminar el campamento.'},
 {id:'shelter',name:'⛺ Refugio',cost:{wood:8,stone:2},desc:'Un refugio sencillo para tu campamento.'},
@@ -450,7 +486,7 @@ function renderRecipes(){
 const host=document.getElementById('recipes');
 host.innerHTML=recipes.map(r=>{
   const owned=TOOLS.includes(r.id)&&player[r.id];
-  const extra=r.id==='arrows'?` <span class="small">(tenés ${player.arrows} ➳${!player.bow?' · requiere arco':''})</span>`:(owned?' <span class="small">✔ la tenés</span>':'');
+  const extra=r.id==='arrows'?` <span class="small">(tenés ${player.arrows} ➳${!player.bow?' · requiere arco':''})</span>`:(r.id==='spear'?` <span class="small">(tenés ${player.spears} 🔱)</span>`:(owned?' <span class="small">✔ la tenés</span>':''));
   return `<div class="recipe"><div><b>${r.name}</b>${extra}<br><span class="small">${r.desc}<br>🪵 ${r.cost.wood||0} · 🪨 ${r.cost.stone||0}</span></div><button data-recipe="${r.id}" ${canCraft(r)?'':'disabled'}>CONSTRUIR</button></div>`;
 }).join('');
 host.querySelectorAll('button[data-recipe]').forEach(b=>b.onclick=()=>craft(b.dataset.recipe));
@@ -499,8 +535,14 @@ function confirmFencePlacement(){
   const p=targetFencePos();
   for(const [k,v] of Object.entries(r.cost))player[k]-=v;
   buildObject('fence',p.x,p.z,undefined,fenceRotY);
-  cancelFencePlacement();
-  updateHud();saveGame();SFX.build();say('¡Construiste 🚧 Cerca!');
+  updateHud();saveGame();SFX.build();
+  if(canCraft(r)){
+    updateFenceGhost();
+    say('¡Construiste 🚧 Cerca! Seguí eligiendo o tocá ✕.');
+  }else{
+    cancelFencePlacement();
+    say('¡Construiste 🚧 Cerca! Te quedaste sin madera.');
+  }
 }
 document.getElementById('placeRot').onclick=()=>{fenceRotY+=Math.PI/2;updateFenceGhost()};
 document.getElementById('placeConfirm').onclick=confirmFencePlacement;
@@ -541,6 +583,7 @@ if(id==='raft'&&Math.hypot(player.x,player.z)<48){say('La balsa se construye en 
 if(id==='fence'){startFencePlacement();return}
 for(const [k,v] of Object.entries(r.cost))player[k]-=v;
 if(id==='arrows'){player.arrows+=5;syncHandModel();updateHud();saveGame();renderRecipes();SFX.build();say('¡Fabricaste +5 flechas ➳!'+(!player.bow?' Recordá fabricar el arco.':''));return}
+if(id==='spear'){player.spears++;player.equipped='spear';syncHandModel();updateHud();saveGame();renderRecipes();SFX.build();say('¡Fabricaste una lanza 🔱 y la equipaste!');return}
 if(TOOLS.includes(id)){
   player[id]=1;
   if(id==='axe'||id==='pick'||id==='bow')player.equipped=id;
