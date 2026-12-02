@@ -218,9 +218,9 @@ handGroup.add(axeMesh,pickMesh,bowMesh,spearMesh);
 let swingT=0;
 function triggerSwing(){swingT=.28}
 
-// ---- Fauna de la isla (cangrejos e iguanas) ----
+// ---- Fauna de la isla (cangrejos, iguanas y jabalíes) ----
 const animals=[];
-const crabMat=mat(0xd44b38,.75),iguanaMat=mat(0x4b8a42,.8),eyeMat=mat(0x141718,.4);
+const crabMat=mat(0xd44b38,.75),iguanaMat=mat(0x4b8a42,.8),boarMat=mat(0x523b2c,.85),tuskMat=mat(0xefe6d5,.5),eyeMat=mat(0x141718,.4);
 function createAnimalMesh(kind){
   const g=new THREE.Group();
   if(kind==='crab'){
@@ -237,6 +237,28 @@ function createAnimalMesh(kind){
         const eye=new THREE.Mesh(new THREE.SphereGeometry(.04,6,5),eyeMat);
         eye.position.set(ex,.25,ez);g.add(eye);
       }
+    }
+  }else if(kind==='boar'){
+    const body=new THREE.Mesh(new THREE.BoxGeometry(.46,.42,.88),boarMat);
+    body.position.y=.36;body.castShadow=true;g.add(body);
+    const head=new THREE.Mesh(new THREE.BoxGeometry(.34,.32,.42),boarMat);
+    head.position.set(0,.34,.56);head.castShadow=true;g.add(head);
+    const snout=new THREE.Mesh(new THREE.BoxGeometry(.22,.16,.16),mat(0x7c5b46,.8));
+    snout.position.set(0,.28,.8);g.add(snout);
+    for(const tx of [-.13,.13]){
+      const tusk=new THREE.Mesh(new THREE.ConeGeometry(.032,.18,6),tuskMat);
+      tusk.rotation.x=-Math.PI/3;
+      tusk.position.set(tx,.28,.78);g.add(tusk);
+    }
+    const tail=new THREE.Mesh(new THREE.ConeGeometry(.05,.24,5),boarMat);
+    tail.rotation.x=-Math.PI/2.5;tail.position.set(0,.44,-.52);g.add(tail);
+    for(const [lx,lz] of [[-.16,.28],[.16,.28],[-.16,-.28],[.16,-.28]]){
+      const leg=new THREE.Mesh(new THREE.BoxGeometry(.1,.22,.1),boarMat);
+      leg.position.set(lx,.11,lz);g.add(leg);
+    }
+    for(const ex of [-.13,.13]){
+      const eye=new THREE.Mesh(new THREE.SphereGeometry(.036,6,5),eyeMat);
+      eye.position.set(ex,.42,.64);g.add(eye);
     }
   }else{
     const body=new THREE.Mesh(new THREE.BoxGeometry(.26,.22,.68),iguanaMat);
@@ -258,19 +280,21 @@ function spawnAnimal(kind,x,z){
   scene.add(mesh);
   animals.push({
     kind,
-    label:kind==='crab'?'Cangrejo':'Iguana',
+    label:kind==='crab'?'Cangrejo':(kind==='boar'?'Jabalí':'Iguana'),
     x,z,
     yaw:rnd()*Math.PI*2,
-    hp:kind==='crab'?1:2,
+    hp:kind==='crab'?1:(kind==='boar'?3:2),
     alive:true,
     respawnT:0,
     aiT:rnd()*2,
     attackCd:0,
+    aggro:false,
     mesh
   });
 }
 for(let i=0;i<7;i++){const a=rnd()*Math.PI*2,r=42+rnd()*12;spawnAnimal('crab',Math.cos(a)*r,Math.sin(a)*r)}
 for(let i=0;i<6;i++){const a=rnd()*Math.PI*2,r=8+rnd()*30;spawnAnimal('iguana',Math.cos(a)*r,Math.sin(a)*r)}
+for(let i=0;i<5;i++){const a=rnd()*Math.PI*2,r=12+rnd()*26;spawnAnimal('boar',Math.cos(a)*r,Math.sin(a)*r)}
 
 // ---- Objetos tirados en el suelo (lanza brillante y carne) ----
 const arrows=[];
@@ -300,11 +324,14 @@ function createSpearVisual(withGlow=false){
   return g;
 }
 
-function dropRawMeat(x,z){
-  const m=new THREE.Mesh(new THREE.BoxGeometry(.34,.16,.24),rawMeatMat);
-  m.position.set(x,.14,z);m.rotation.y=rnd()*6.28;m.castShadow=true;
-  scene.add(m);
-  droppedMeat.push({x,z,mesh:m,active:true});
+function dropRawMeat(x,z,count=1){
+  for(let i=0;i<count;i++){
+    const ox=(i-.5*(count-1))*.28;
+    const m=new THREE.Mesh(new THREE.BoxGeometry(.34,.16,.24),rawMeatMat);
+    m.position.set(x+ox,.14,z);m.rotation.y=rnd()*6.28;m.castShadow=true;
+    scene.add(m);
+    droppedMeat.push({x:x+ox,z,mesh:m,active:true});
+  }
 }
 function nearestDroppedMeat(){
   let best=null,bd=3.2;
@@ -379,16 +406,19 @@ function nearestDroppedSpear(){
 function damageAnimal(an,dmg,dropX,dropZ){
   if(!an.alive)return;
   an.hp-=dmg;
+  if(an.kind==='boar')an.aggro=true;
   SFX.hit();
   if(an.hp>0){
     say(an.label+' golpeado ('+an.hp+' vida restante)');
     return;
   }
   an.alive=false;
-  an.respawnT=75;
+  an.aggro=false;
+  an.respawnT=an.kind==='boar'?95:75;
   an.mesh.visible=false;
-  dropRawMeat(dropX??an.x,dropZ??an.z);
-  say('¡Cazaste un '+an.label.toLowerCase()+'! Soltó carne cruda 🥩.');
+  const meatCount=an.kind==='boar'?2:1;
+  dropRawMeat(dropX??an.x,dropZ??an.z,meatCount);
+  say('¡Cazaste un '+an.label.toLowerCase()+'! Soltó '+meatCount+' carne(s) cruda(s) 🥩.');
 }
 function updateArrows(dt,now=0){
   for(let i=arrows.length-1;i>=0;i--){
@@ -400,7 +430,8 @@ function updateArrows(dt,now=0){
     let hitAnimal=null;
     for(const an of animals){
       if(!an.alive)continue;
-      if(Math.hypot(a.mesh.position.x-an.x,a.mesh.position.z-an.z)<.95&&Math.abs(a.mesh.position.y-.25)<.75){
+      const hitRad=an.kind==='boar'?1.15:.95;
+      if(Math.hypot(a.mesh.position.x-an.x,a.mesh.position.z-an.z)<hitRad&&Math.abs(a.mesh.position.y-.3)<.85){
         hitAnimal=an;break;
       }
     }
@@ -711,7 +742,7 @@ function eat(){
   say('Comiste carne cruda 🥩: mejor asala en una fogata 🔥.');
   SFX.eat();updateHud();saveGame();return;
  }
- say('No tenés comida. Buscá cocos o cazá cangrejos/iguanas.');
+ say('No tenés comida. Buscá cocos o cazá cangrejos, iguanas o jabalíes.');
 }
 function cookMeat(){
  if(!nearOf('campfire',3.4)){say('Acercate a una fogata 🔥 para cocinar.');return}
@@ -1101,16 +1132,32 @@ function updateAnimals(dt,now){
       an.respawnT-=dt;
       if(an.respawnT<=0){
         const a=rnd()*Math.PI*2;
-        const rad=an.kind==='crab'?(42+rnd()*12):(8+rnd()*30);
+        const rad=an.kind==='crab'?(42+rnd()*12):(10+rnd()*28);
         an.x=Math.cos(a)*rad;an.z=Math.sin(a)*rad;
-        an.hp=an.kind==='crab'?1:2;an.alive=true;an.mesh.visible=true;
+        an.hp=an.kind==='crab'?1:(an.kind==='boar'?3:2);an.alive=true;an.aggro=false;an.mesh.visible=true;
       }
       continue;
     }
     if(an.attackCd>0)an.attackCd-=dt;
     const dxP=player.x-an.x,dzP=player.z-an.z,distP=Math.hypot(dxP,dzP);
-    let spd=an.kind==='crab'?1.15:1.55;
-    if(distP<4.2&&distP>.01){
+    let spd=an.kind==='crab'?1.15:(an.kind==='boar'?1.4:1.55);
+    if(an.kind==='boar'){
+      if(distP<7.5)an.aggro=true;
+      else if(distP>13.5)an.aggro=false;
+      if(an.aggro&&distP>.01){
+        an.yaw=Math.atan2(dxP,dzP);
+        spd=3.45;
+        if(distP<1.38&&an.attackCd<=0&&!sleeping){
+          an.attackCd=1.35;
+          player.health=Math.max(0,player.health-14);
+          SFX.hit();
+          say('¡Un jabalí te embistió! (-14 salud)');
+        }
+      }else{
+        an.aiT-=dt;
+        if(an.aiT<=0){an.aiT=1.5+rnd()*2.5;an.yaw+=((rnd()-.5)*2.2)}
+      }
+    }else if(distP<4.2&&distP>.01){
       if(an.kind==='crab'){
         an.yaw=Math.atan2(dxP,dzP);
         spd=1.9;
@@ -1133,8 +1180,13 @@ function updateAnimals(dt,now){
     const maxR=an.kind==='crab'?R+.3:41;
     const rNow=Math.hypot(nx,nz);
     if(rNow>maxR){nx=nx*maxR/rNow;nz=nz*maxR/rNow;an.yaw+=Math.PI*.7}
+    for(const o of obstacles){
+      if(o.res&&!o.res.active)continue;
+      const dx=nx-o.x,dz=nz-o.z,mn=o.r+.42,dd=Math.hypot(dx,dz);
+      if(dd<mn&&dd>.001){nx=o.x+dx/dd*mn;nz=o.z+dz/dd*mn}
+    }
     an.x=nx;an.z=nz;
-    an.mesh.position.set(an.x,Math.abs(Math.sin(now*.01))*.03,an.z);
+    an.mesh.position.set(an.x,Math.abs(Math.sin(now*(an.kind==='boar'?.016:.01)))*.035,an.z);
     an.mesh.rotation.y=an.yaw;
   }
 }
