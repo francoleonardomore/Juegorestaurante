@@ -57,6 +57,9 @@ h1{font-size:34px;letter-spacing:5px;margin:0 0 4px}#startCard p,#overCard p,#wi
 #topBar{position:fixed;right:10px;top:max(74px,calc(env(safe-area-inset-top) + 62px));display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:240px;pointer-events:auto;z-index:5}
 #topBar button{pointer-events:auto;background:#0a2029d9;border:1px solid #ffffff55;color:white;border-radius:10px;padding:7px 9px;font-size:11px;font-weight:700;cursor:pointer}
 #eqBtn{display:none}
+#placeBar{position:fixed;left:50%;bottom:175px;transform:translateX(-50%);display:none;gap:8px;pointer-events:auto;z-index:7}
+#placeBar button{background:#0a2029eb;border:1px solid #ffffff70;color:white;border-radius:12px;padding:10px 13px;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap}
+#placeConfirm{background:#34785f!important;border-color:#88e0b0!important}
 
 #mapPanel{position:fixed;z-index:8;inset:0;background:#031219b8;display:none;align-items:center;justify-content:center;padding:10px}
 #mapCard{background:#102a31f5;border:1px solid #ffffff40;border-radius:18px;padding:12px;text-align:center;max-height:96vh;overflow:auto}
@@ -72,6 +75,7 @@ h1{font-size:34px;letter-spacing:5px;margin:0 0 4px}#startCard p,#overCard p,#wi
   .action{width:60px;height:52px}
   #lookHint{bottom:140px}
   #openCrate{bottom:182px}
+  #placeBar{bottom:148px}
 }
 </style>
 </head>
@@ -102,6 +106,11 @@ h1{font-size:34px;letter-spacing:5px;margin:0 0 4px}#startCard p,#overCard p,#wi
       <button class="action" id="jump">SALTAR</button>
     </div>
     <button class="action" id="openCrate">📦 ABRIR CAJA</button>
+    <div id="placeBar">
+      <button id="placeRot" type="button">🔄 GIRAR</button>
+      <button id="placeConfirm" type="button">✅ PONER CERCA</button>
+      <button id="placeCancel" type="button">✕</button>
+    </div>
     <div id="topBar">
       <button id="fsBtn" class="fsb">⛶ Pantalla</button>
       <button id="sndBtn">🔊</button>
@@ -446,6 +455,57 @@ host.innerHTML=recipes.map(r=>{
 }).join('');
 host.querySelectorAll('button[data-recipe]').forEach(b=>b.onclick=()=>craft(b.dataset.recipe));
 }
+
+// ---- Modo elegir ubicación para cercas ----
+const placeBar=document.getElementById('placeBar');
+const ghostMat=new THREE.MeshStandardMaterial({color:0x88e0b0,transparent:true,opacity:.55,roughness:.7});
+const fenceGhost=new THREE.Group();
+for(const px of [-.85,.85]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.07,.08,1.05,7),ghostMat);post.position.set(px,.525,0);fenceGhost.add(post)}
+for(const ry of [.35,.75]){const rail=new THREE.Mesh(new THREE.BoxGeometry(1.85,.08,.08),ghostMat);rail.position.set(0,ry,0);fenceGhost.add(rail)}
+fenceGhost.visible=false;
+scene.add(fenceGhost);
+let placingFence=false,fenceRotY=0;
+function targetFencePos(){
+  const px=player.x-Math.sin(player.yaw)*2.6;
+  const pz=player.z-Math.cos(player.yaw)*2.6;
+  const pr=Math.hypot(px,pz);
+  if(pr>R+.5){return{x:px*(R+.5)/pr,z:pz*(R+.5)/pr}}
+  return{x:px,z:pz};
+}
+function updateFenceGhost(){
+  if(!placingFence){fenceGhost.visible=false;return}
+  const p=targetFencePos();
+  fenceGhost.position.set(p.x,0,p.z);
+  fenceGhost.rotation.y=fenceRotY;
+  fenceGhost.visible=true;
+}
+function startFencePlacement(){
+  craftPanel.style.display='none';
+  placingFence=true;
+  fenceRotY=Math.round(player.yaw/(Math.PI/2))*(Math.PI/2);
+  placeBar.style.display='flex';
+  updateFenceGhost();
+  say('Movete o mirá para elegir dónde poner la cerca.');
+}
+function cancelFencePlacement(){
+  placingFence=false;
+  placeBar.style.display='none';
+  fenceGhost.visible=false;
+}
+function confirmFencePlacement(){
+  if(!placingFence)return;
+  const r=recipes.find(x=>x.id==='fence');
+  if(!r||!canCraft(r)){cancelFencePlacement();say('No tenés suficientes materiales.');return}
+  const p=targetFencePos();
+  for(const [k,v] of Object.entries(r.cost))player[k]-=v;
+  buildObject('fence',p.x,p.z,undefined,fenceRotY);
+  cancelFencePlacement();
+  updateHud();saveGame();SFX.build();say('¡Construiste 🚧 Cerca!');
+}
+document.getElementById('placeRot').onclick=()=>{fenceRotY+=Math.PI/2;updateFenceGhost()};
+document.getElementById('placeConfirm').onclick=confirmFencePlacement;
+document.getElementById('placeCancel').onclick=()=>{cancelFencePlacement();say('Construcción de cerca cancelada.')};
+
 function buildObject(id,x,z,store,rotY=0){
 const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rotY;
 if(id==='fence'){
@@ -478,6 +538,7 @@ const randomLoot=()=>({wood:ri(0,4),stone:ri(0,3),coconut:ri(1,4)});
 function craft(id){
 const r=recipes.find(x=>x.id===id);if(!r||!canCraft(r)){say('No tenés suficientes materiales.');return}
 if(id==='raft'&&Math.hypot(player.x,player.z)<48){say('La balsa se construye en la orilla. Caminá hasta la playa.');return}
+if(id==='fence'){startFencePlacement();return}
 for(const [k,v] of Object.entries(r.cost))player[k]-=v;
 if(id==='arrows'){player.arrows+=5;syncHandModel();updateHud();saveGame();renderRecipes();SFX.build();say('¡Fabricaste +5 flechas ➳!'+(!player.bow?' Recordá fabricar el arco.':''));return}
 if(TOOLS.includes(id)){
@@ -487,8 +548,7 @@ if(TOOLS.includes(id)){
   say(id==='canteen'?'Fabricaste la cantimplora. Llenala en el manantial con RECOGER.':id==='axe'?'¡Fabricaste el hacha y la equipaste!':id==='pick'?'¡Fabricaste el pico y lo equipaste!':'¡Fabricaste el arco y lo equipaste! Fabricá flechas aparte.');
   return;
 }
-const rotY=id==='fence'?Math.round(player.yaw/(Math.PI/2))*(Math.PI/2):0;
-buildObject(id,player.x-Math.sin(player.yaw)*3,player.z-Math.cos(player.yaw)*3,id==='crate'?randomLoot():undefined,rotY);
+buildObject(id,player.x-Math.sin(player.yaw)*3,player.z-Math.cos(player.yaw)*3,id==='crate'?randomLoot():undefined);
 updateHud();saveGame();renderRecipes();SFX.build();say('¡Construiste '+r.name+'!'+(id==='crate'?' Tiene suministros adentro.':''));
 }
 
@@ -720,6 +780,7 @@ const pr=Math.hypot(player.x,player.z);if(pr>R+.8){player.x*=(R+.8)/pr;player.z*
 if(mag>.4&&player.onGround&&!sleeping){stepT+=dt*Math.min(1,mag/speed);if(stepT>.42){stepT=0;burst(Math.hypot(player.x,player.z)>42?350:900,.09,.16,'lowpass')}}else stepT=.3;
 player.vy-=14*dt;camera.position.y+=player.vy*dt;if(camera.position.y<1.7){camera.position.y=1.7;player.vy=0;player.onGround=true}
 camera.position.x=player.x;camera.position.z=player.z;camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
+updateFenceGhost();
 const dk=sleeping?10:1;player.hunger=Math.max(0,player.hunger-dt*.11*dk);player.thirst=Math.max(0,player.thirst-dt*.17*dk);if(sleeping){if(player.hunger===0||player.thirst===0)wake('Te despertaste: tenías demasiada hambre o sed.');else player.health=Math.min(100,player.health+dt*4.5)}else if(player.hunger===0||player.thirst===0)player.health=Math.max(0,player.health-dt*.55);
 if(player.health<=0){dead=true;running=false;SFX.dead();try{localStorage.removeItem(SAVE_KEY)}catch(e){}document.getElementById('over').style.display='flex'}
 const minutes=Math.floor(elapsed*2.2),totalHours=8+Math.floor(minutes/60),hour=totalHours%24,min=minutes%60,day=Math.floor(totalHours/24)+1;document.getElementById('day').textContent=`DÍA ${day} · ${String(hour).padStart(2,'0')}:${String(min).padStart(2,'0')}`;
