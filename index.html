@@ -351,7 +351,7 @@ let SAVE_KEY=null;
 function saveGame(){
  if(dead||!SAVE_KEY)return;
  try{
-  const data={player:{x:player.x,z:player.z,yaw:player.yaw,pitch:player.pitch,health:player.health,hunger:player.hunger,thirst:player.thirst,wood:player.wood,stone:player.stone,coconut:player.coconut,water:player.water,canteen:player.canteen,axe:player.axe,pick:player.pick,bow:player.bow,arrows:player.arrows,equipped:player.equipped},elapsed,won,resources:resources.map(r=>r.active),regrow:resources.map(r=>r.type==='tree'&&!r.active?Math.round(Math.min(r.t,1e9)):0),built:builtObjects.map(g=>({x:g.position.x,z:g.position.z,id:g.userData.recipe||'crate',store:g.userData.store}))};
+  const data={player:{x:player.x,z:player.z,yaw:player.yaw,pitch:player.pitch,health:player.health,hunger:player.hunger,thirst:player.thirst,wood:player.wood,stone:player.stone,coconut:player.coconut,water:player.water,canteen:player.canteen,axe:player.axe,pick:player.pick,bow:player.bow,arrows:player.arrows,equipped:player.equipped},elapsed,won,resources:resources.map(r=>r.active),regrow:resources.map(r=>r.type==='tree'&&!r.active?Math.round(Math.min(r.t,1e9)):0),built:builtObjects.map(g=>({x:g.position.x,z:g.position.z,id:g.userData.recipe||'crate',store:g.userData.store,rotY:g.rotation.y||0}))};
   localStorage.setItem(SAVE_KEY,JSON.stringify(data));
  }catch(err){warnStorage()}
 }
@@ -428,6 +428,7 @@ const recipes=[
 {id:'pick',name:'⛏️ Pico',cost:{wood:3,stone:4},desc:'Si lo llevás equipado, las piedras te rinden el doble al recogerlas.'},
 {id:'bow',name:'🏹 Arco',cost:{wood:5,stone:1},desc:'Arma a distancia. Equipala con el botón o la tecla Q.'},
 {id:'arrows',name:'➳ Flechas (x5)',cost:{wood:2,stone:2},desc:'Fabricá 5 flechas para usar con tu arco.'},
+{id:'fence',name:'🚧 Cerca',cost:{wood:2,stone:0},desc:'Tramo de cerca para ir cerrando un lugar o delimitar tu zona.'},
 {id:'campfire',name:'🔥 Fogata',cost:{wood:4,stone:3},desc:'Una fogata para iluminar el campamento.'},
 {id:'shelter',name:'⛺ Refugio',cost:{wood:8,stone:2},desc:'Un refugio sencillo para tu campamento.'},
 {id:'crate',name:'📦 Caja de suministros',cost:{wood:5,stone:1},desc:'Una caja para marcar tu zona de campamento.'},
@@ -445,9 +446,12 @@ host.innerHTML=recipes.map(r=>{
 }).join('');
 host.querySelectorAll('button[data-recipe]').forEach(b=>b.onclick=()=>craft(b.dataset.recipe));
 }
-function buildObject(id,x,z,store){
-const g=new THREE.Group();g.position.set(x,0,z);
-if(id==='campfire'){
+function buildObject(id,x,z,store,rotY=0){
+const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rotY;
+if(id==='fence'){
+for(const px of [-.85,.85]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.07,.08,1.05,7),trunkMat);post.position.set(px,.525,0);post.castShadow=true;g.add(post)}
+for(const ry of [.35,.75]){const rail=new THREE.Mesh(new THREE.BoxGeometry(1.85,.08,.08),wood);rail.position.set(0,ry,0);rail.castShadow=true;g.add(rail)}
+}else if(id==='campfire'){
 for(let i=0;i<7;i++){const a=i/7*Math.PI*2;const stone=new THREE.Mesh(new THREE.DodecahedronGeometry(.28,0),rockMat);stone.position.set(Math.cos(a)*.55,.22,Math.sin(a)*.55);g.add(stone)}
 const flame=new THREE.Mesh(new THREE.ConeGeometry(.28,.85,7),new THREE.MeshStandardMaterial({color:0xff8b32,emissive:0xff4b08,emissiveIntensity:1.1}));flame.position.y=.65;g.add(flame);const fl=new THREE.PointLight(0xff8b32,2.5,16);fl.position.y=1;g.add(fl);
 }else if(id==='shelter'){
@@ -463,7 +467,10 @@ const sail=new THREE.Mesh(new THREE.PlaneGeometry(1.5,1.8),new THREE.MeshStandar
 const box=new THREE.Mesh(new THREE.BoxGeometry(1.1,.8,.8),wood);box.position.y=.4;g.add(box);
 const lid=new THREE.Mesh(new THREE.BoxGeometry(1.16,.12,.86),trunkMat);lid.position.y=.86;g.add(lid);
 }
-g.userData.recipe=id;if(id==='crate')g.userData.store=Object.assign({wood:0,stone:0,coconut:0},store||{});scene.add(g);builtObjects.push(g);if(id==='shelter'){for(const [px,pz] of [[-1.3,-1.05],[1.3,-1.05],[-1.3,1.05],[1.3,1.05]])obstacles.push({x:x+px,z:z+pz,r:.14})}else obstacles.push({x,z,r:id==='raft'?1.1:.7});
+g.userData.recipe=id;if(id==='crate')g.userData.store=Object.assign({wood:0,stone:0,coconut:0},store||{});scene.add(g);builtObjects.push(g);
+if(id==='shelter'){for(const [px,pz] of [[-1.3,-1.05],[1.3,-1.05],[-1.3,1.05],[1.3,1.05]])obstacles.push({x:x+px,z:z+pz,r:.14})}
+else if(id==='fence'){const c=Math.cos(rotY),s=Math.sin(rotY);for(const lx of [-.85,0,.85]){obstacles.push({x:x+lx*c,z:z-lx*s,r:.22})}}
+else obstacles.push({x,z,r:id==='raft'?1.1:.7});
 return g;
 }
 const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -480,7 +487,8 @@ if(TOOLS.includes(id)){
   say(id==='canteen'?'Fabricaste la cantimplora. Llenala en el manantial con RECOGER.':id==='axe'?'¡Fabricaste el hacha y la equipaste!':id==='pick'?'¡Fabricaste el pico y lo equipaste!':'¡Fabricaste el arco y lo equipaste! Fabricá flechas aparte.');
   return;
 }
-buildObject(id,player.x-Math.sin(player.yaw)*3,player.z-Math.cos(player.yaw)*3,id==='crate'?randomLoot():undefined);
+const rotY=id==='fence'?Math.round(player.yaw/(Math.PI/2))*(Math.PI/2):0;
+buildObject(id,player.x-Math.sin(player.yaw)*3,player.z-Math.cos(player.yaw)*3,id==='crate'?randomLoot():undefined,rotY);
 updateHud();saveGame();renderRecipes();SFX.build();say('¡Construiste '+r.name+'!'+(id==='crate'?' Tiene suministros adentro.':''));
 }
 
@@ -542,7 +550,7 @@ const mapPanel=document.getElementById('mapPanel'),mapCv=document.getElementById
 document.getElementById('mapBtn').onclick=()=>{mapPanel.style.display='flex'};
 document.getElementById('mapClose').onclick=()=>mapPanel.style.display='none';
 mapPanel.addEventListener('pointerdown',e=>{if(e.target===mapPanel)mapPanel.style.display='none'});
-const DIRS=['norte','noreste','este','sureste','sur','suroeste','oeste','noroeste'],ICON={campfire:'🔥',shelter:'⛺',crate:'📦'};
+const DIRS=['norte','noreste','este','sureste','sur','suroeste','oeste','noroeste'],ICON={campfire:'🔥',shelter:'⛺',crate:'📦',fence:'🚧'};
 function drawMap(){
 const ctx=mctx,W=mapCv.width,c=W/2,k=(c-8)/68,X=x=>c+x*k,Y=z=>c+z*k,circ=(r,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.arc(c,c,r*k,0,6.283);ctx.fill()};
 ctx.clearRect(0,0,W,W);circ(68,'#237f9b');circ(60,'#d9c18b');circ(42,'#5f9150');
@@ -645,7 +653,7 @@ function startGame(name){
   if(sd&&Array.isArray(sd.built)){
     sd.built.forEach(b=>{
       if(b&&recipes.some(r=>r.id===b.id)&&!TOOLS.includes(b.id)&&Number.isFinite(b.x)&&Number.isFinite(b.z)){
-        buildObject(b.id,b.x,b.z,b.store);
+        buildObject(b.id,b.x,b.z,b.store,Number.isFinite(b.rotY)?b.rotY:0);
       }
     });
   }
