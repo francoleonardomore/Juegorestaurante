@@ -859,61 +859,108 @@ host.innerHTML=recipes.map(r=>{
 host.querySelectorAll('button[data-recipe]').forEach(b=>b.onclick=()=>craft(b.dataset.recipe));
 }
 
-// ---- Modo elegir ubicación para cercas ----
+// ---- Modo elegir ubicación para cercas, refugios (casas) y fogatas ----
 const placeBar=document.getElementById('placeBar');
+const placeConfirmBtn=document.getElementById('placeConfirm');
 const ghostMat=new THREE.MeshStandardMaterial({color:0x88e0b0,transparent:true,opacity:.55,roughness:.7});
-const fenceGhost=new THREE.Group();
-for(const px of [-.85,.85]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.07,.08,1.05,7),ghostMat);post.position.set(px,.525,0);fenceGhost.add(post)}
-for(const ry of [.35,.75]){const rail=new THREE.Mesh(new THREE.BoxGeometry(1.85,.08,.08),ghostMat);rail.position.set(0,ry,0);fenceGhost.add(rail)}
-fenceGhost.visible=false;
-scene.add(fenceGhost);
-let placingFence=false,fenceRotY=0;
-function targetFencePos(){
-  const px=player.x-Math.sin(player.yaw)*2.6;
-  const pz=player.z-Math.cos(player.yaw)*2.6;
+
+function buildGhostVisual(id){
+  const g=new THREE.Group();
+  if(id==='shelter'){
+    for(const [px,pz] of [[-1.3,-1.05],[1.3,-1.05],[-1.3,1.05],[1.3,1.05]]){
+      const post=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,2.3,7),ghostMat);
+      post.position.set(px,1.15,pz);g.add(post);
+    }
+    const floor=new THREE.Mesh(new THREE.BoxGeometry(2.7,.1,2.3),ghostMat);
+    floor.position.y=.07;g.add(floor);
+    const roof=new THREE.Mesh(new THREE.ConeGeometry(2.45,1.3,4),ghostMat);
+    roof.position.y=2.95;roof.rotation.y=Math.PI/4;g.add(roof);
+  }else if(id==='campfire'){
+    for(let i=0;i<7;i++){
+      const a=i/7*Math.PI*2;
+      const stone=new THREE.Mesh(new THREE.DodecahedronGeometry(.28,0),ghostMat);
+      stone.position.set(Math.cos(a)*.55,.22,Math.sin(a)*.55);g.add(stone);
+    }
+    const flame=new THREE.Mesh(new THREE.ConeGeometry(.28,.85,7),ghostMat);
+    flame.position.y=.65;g.add(flame);
+  }else{
+    for(const px of [-.85,.85]){
+      const post=new THREE.Mesh(new THREE.CylinderGeometry(.07,.08,1.05,7),ghostMat);
+      post.position.set(px,.525,0);g.add(post);
+    }
+    for(const ry of [.35,.75]){
+      const rail=new THREE.Mesh(new THREE.BoxGeometry(1.85,.08,.08),ghostMat);
+      rail.position.set(0,ry,0);g.add(rail);
+    }
+  }
+  return g;
+}
+
+const PLACE_LABELS={
+  fence:{name:'🚧 Cerca',confirm:'✅ PONER CERCA',dist:2.6},
+  shelter:{name:'⛺ Refugio',confirm:'✅ PONER REFUGIO',dist:3.6},
+  campfire:{name:'🔥 Fogata',confirm:'✅ PONER FOGATA',dist:2.8}
+};
+
+let placingType=null,placeGhost=null,placeRotY=0;
+function targetPlacePos(){
+  const cfg=PLACE_LABELS[placingType]||{dist:2.6};
+  const px=player.x-Math.sin(player.yaw)*cfg.dist;
+  const pz=player.z-Math.cos(player.yaw)*cfg.dist;
   const pr=Math.hypot(px,pz);
   if(pr>R+.5){return{x:px*(R+.5)/pr,z:pz*(R+.5)/pr}}
   return{x:px,z:pz};
 }
-function updateFenceGhost(){
-  if(!placingFence){fenceGhost.visible=false;return}
-  const p=targetFencePos();
-  fenceGhost.position.set(p.x,0,p.z);
-  fenceGhost.rotation.y=fenceRotY;
-  fenceGhost.visible=true;
+function updatePlaceGhost(){
+  if(!placingType||!placeGhost){if(placeGhost)placeGhost.visible=false;return}
+  const p=targetPlacePos();
+  placeGhost.position.set(p.x,0,p.z);
+  placeGhost.rotation.y=placeRotY;
+  placeGhost.visible=true;
 }
-function startFencePlacement(){
+function startPlacement(id){
+  if(!PLACE_LABELS[id])return;
   craftPanel.style.display='none';
-  placingFence=true;
-  fenceRotY=Math.round(player.yaw/(Math.PI/2))*(Math.PI/2);
+  if(placeGhost){scene.remove(placeGhost);placeGhost=null}
+  placingType=id;
+  placeGhost=buildGhostVisual(id);
+  scene.add(placeGhost);
+  placeRotY=Math.round(player.yaw/(Math.PI/2))*(Math.PI/2);
+  placeConfirmBtn.textContent=PLACE_LABELS[id].confirm;
   placeBar.style.display='flex';
-  updateFenceGhost();
-  say('Movete o mirá para elegir dónde poner la cerca.');
+  updatePlaceGhost();
+  say('Movete o mirá para elegir dónde poner '+PLACE_LABELS[id].name+'.');
 }
-function cancelFencePlacement(){
-  placingFence=false;
+function cancelPlacement(){
+  placingType=null;
   placeBar.style.display='none';
-  fenceGhost.visible=false;
+  if(placeGhost){scene.remove(placeGhost);placeGhost=null}
 }
-function confirmFencePlacement(){
-  if(!placingFence)return;
-  const r=recipes.find(x=>x.id==='fence');
-  if(!r||!canCraft(r)){cancelFencePlacement();say('No tenés suficientes materiales.');return}
-  const p=targetFencePos();
+function confirmPlacement(){
+  if(!placingType)return;
+  const id=placingType;
+  const cfg=PLACE_LABELS[id]||{name:id};
+  const r=recipes.find(x=>x.id===id);
+  if(!r||!canCraft(r)){cancelPlacement();say('No tenés suficientes materiales.');return}
+  const p=targetPlacePos();
   for(const [k,v] of Object.entries(r.cost))player[k]-=v;
-  buildObject('fence',p.x,p.z,undefined,fenceRotY);
+  buildObject(id,p.x,p.z,undefined,placeRotY);
   updateHud();saveGame();SFX.build();
   if(canCraft(r)){
-    updateFenceGhost();
-    say('¡Construiste 🚧 Cerca! Seguí eligiendo o tocá ✕.');
+    updatePlaceGhost();
+    say('¡Construiste '+cfg.name+'! Seguí eligiendo o tocá ✕.');
   }else{
-    cancelFencePlacement();
-    say('¡Construiste 🚧 Cerca! Te quedaste sin madera.');
+    cancelPlacement();
+    say('¡Construiste '+cfg.name+'! Te quedaste sin materiales.');
   }
 }
-document.getElementById('placeRot').onclick=()=>{fenceRotY+=Math.PI/2;updateFenceGhost()};
-document.getElementById('placeConfirm').onclick=confirmFencePlacement;
-document.getElementById('placeCancel').onclick=()=>{cancelFencePlacement();say('Construcción de cerca cancelada.')};
+document.getElementById('placeRot').onclick=()=>{placeRotY+=Math.PI/2;updatePlaceGhost()};
+document.getElementById('placeConfirm').onclick=confirmPlacement;
+document.getElementById('placeCancel').onclick=()=>{
+  const label=placingType&&PLACE_LABELS[placingType]?PLACE_LABELS[placingType].name.toLowerCase():'construcción';
+  cancelPlacement();
+  say('Construcción de '+label+' cancelada.');
+};
 
 function buildObject(id,x,z,store,rotY=0){
 const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rotY;
@@ -947,7 +994,7 @@ const randomLoot=()=>({wood:ri(1,4),stone:ri(1,3),coconut:ri(2,4)});
 function craft(id){
 const r=recipes.find(x=>x.id===id);if(!r||!canCraft(r)){say('No tenés suficientes materiales.');return}
 if(id==='raft'&&Math.hypot(player.x,player.z)<48){say('La balsa se construye en la orilla. Caminá hasta la playa.');return}
-if(id==='fence'){startFencePlacement();return}
+if(PLACE_LABELS[id]){startPlacement(id);return}
 for(const [k,v] of Object.entries(r.cost))player[k]-=v;
 if(id==='arrows'){player.arrows+=6;syncHandModel();updateHud();saveGame();renderRecipes();SFX.build();say('¡Fabricaste +6 flechas ➳!'+(!player.bow?' Recordá fabricar el arco.':''));return}
 if(id==='spear'){player.spears++;player.equipped='spear';syncHandModel();updateHud();saveGame();renderRecipes();SFX.build();say('¡Fabricaste una lanza 🔱 y la equipaste!');return}
@@ -1272,7 +1319,7 @@ const pr=Math.hypot(player.x,player.z);if(pr>R+.8){player.x*=(R+.8)/pr;player.z*
 if(mag>.4&&player.onGround&&!sleeping){stepT+=dt*Math.min(1,mag/speed);if(stepT>.42){stepT=0;burst(Math.hypot(player.x,player.z)>42?350:900,.09,.16,'lowpass')}}else stepT=.3;
 player.vy-=14*dt;camera.position.y+=player.vy*dt;if(camera.position.y<1.7){camera.position.y=1.7;player.vy=0;player.onGround=true}
 camera.position.x=player.x;camera.position.z=player.z;camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
-updateFenceGhost();
+updatePlaceGhost();
 // Desgaste gradual: más suave en los primeros minutos hasta armar recursos
 const earlyScale=Math.min(1,0.45+elapsed/180);
 const dk=sleeping?8:1;player.hunger=Math.max(0,player.hunger-dt*.065*dk*earlyScale);player.thirst=Math.max(0,player.thirst-dt*.095*dk*earlyScale);
