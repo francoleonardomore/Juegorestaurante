@@ -586,6 +586,76 @@ for(let i=0;i<16;i++){
  resources.push({type:'berry',x,z,y:0,mesh:g,active:true,label:'Arbusto de bayas',t:0});
 }
 
+// ---- Montaña grande con cueva ----
+const MX=30,MZ=-26,MR=12,MH=20,CX=0,CZ=-200;
+const _ml=Math.hypot(MX,MZ),mDirX=-MX/_ml,mDirZ=-MZ/_ml;
+const EXITX=MX+mDirX*15,EXITZ=MZ+mDirZ*15;
+let inCave=false;
+const caveLights=[];
+for(const r of resources){if(Math.hypot(r.x-MX,r.z-MZ)<MR+1.5){r.active=false;r.mesh.visible=false;if(r.type==='berry'||r.type==='tree')r.t=1e9}}
+{
+ const eA=Math.atan2(mDirZ,mDirX),g=new THREE.ConeGeometry(MR,MH,28,8,false),p=g.attributes.position;
+ for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(z,x),w=Math.min(1,Math.abs(Math.atan2(Math.sin(a-eA),Math.cos(a-eA)))/1.1),k=1+w*(.16*Math.sin(a*5+y*.7)+.1*Math.cos(a*9-y*.4));p.setXYZ(i,x*k,y+(y<-MH/2+.01?0:.5*w*Math.sin(a*7+y)),z*k)}
+ g.computeVertexNormals();
+ paint(g,(c,x,y)=>{const t=(y+MH/2)/MH;c.set(t>.82?0xeef3f5:(t>.28?0x7b7e79:0x56704a));c.offsetHSL(0,0,Math.sin(x*1.7+y)*.04)});
+ const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true}));
+ m.position.set(MX,MH/2,MZ);scene.add(m);
+ const ang=Math.atan2(mDirZ,mDirX),step=Math.PI*2/24;
+ for(let i=0;i<24;i++){if(i===0||i===1||i===23)continue;const a=ang+i*step;obstacles.push({x:MX+Math.cos(a)*11,z:MZ+Math.sin(a)*11,r:1.9})}
+ const px=-mDirZ,pz=mDirX;
+ for(let d=9;d<=12;d+=.9)for(const sd of [-1,1])obstacles.push({x:MX+mDirX*d+px*2.9*sd,z:MZ+mDirZ*d+pz*2.9*sd,r:.5});
+ const tg=new THREE.CylinderGeometry(2.2,2.2,3.6,16,1,true,0,Math.PI);tg.rotateZ(Math.PI/2);tg.rotateY(Math.atan2(-mDirZ,mDirX));
+ const tun=new THREE.Mesh(tg,new THREE.MeshStandardMaterial({color:0x3a3c39,roughness:1,side:THREE.DoubleSide}));
+ tun.position.set(MX+mDirX*10.3,0,MZ+mDirZ*10.3);scene.add(tun);
+ const pg=new THREE.CircleGeometry(2.2,16,0,Math.PI);pg.rotateY(Math.atan2(mDirX,mDirZ));
+ const plug=new THREE.Mesh(pg,new THREE.MeshBasicMaterial({color:0x000000,side:THREE.DoubleSide}));
+ plug.position.set(MX+mDirX*8.7,0,MZ+mDirZ*8.7);scene.add(plug);
+ const rk=(al,lt,y,sz,sx=1,sy=.8,sz2=1)=>{const b=new THREE.Mesh(rockGeo(sz),rockMats[Math.floor(rv()*3)]);b.scale.set(sx,sy,sz2);b.rotation.y=rv()*6.28;b.position.set(MX+mDirX*al+px*lt,y,MZ+mDirZ*al+pz*lt);scene.add(b)};
+ for(const sd of [-1,1]){rk(12,3.8*sd,.6,1.4);rk(11.9,3.5*sd,1.8,1.15);rk(11.4,3.1*sd,2.8,.9);rk(10.6,4.4*sd,1.4,2.2);rk(10.2,5.2*sd,.8,1.8)}
+ rk(11.8,-1.5,3.3,1,1.3);rk(11.8,0,3.5,1.1,1.5);rk(11.8,1.5,3.3,1,1.3);
+ rk(10.2,0,5.4,2.7,1.2,.9,1.1);rk(13.2,-4.6,.4,.9);rk(13.4,4.8,.4,1)
+}
+// Interior de la cueva (sala aparte; se entra por el túnel)
+{
+ const rk=mat(0x3d3f3c),fl=mat(0x2b2c2a);
+ const box=(w,h,d,x,y,z,m=rk)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);scene.add(b);return b};
+ box(14,.2,23,CX,-.08,CZ-1,fl);
+ box(1,5,23,CX-7.5,2.5,CZ-1);box(1,5,23,CX+7.5,2.5,CZ-1);
+ box(16,5,1,CX,2.5,CZ-12.5);box(16,5,1,CX,2.5,CZ+10.5);
+ box(16,.6,24,CX,5.3,CZ-1);
+ for(let i=0;i<16;i++){const h=1+rv()*1.4,s=new THREE.Mesh(new THREE.ConeGeometry(.25+rv()*.2,h,6),rockMats[i%3]);s.rotation.x=Math.PI;s.position.set(CX+(rv()-.5)*13,5-h/2,CZ-1+(rv()-.5)*21);scene.add(s)}
+ const mkL=(x,y,z,col)=>{const l=new THREE.PointLight(col,0,20,2);l.position.set(x,y,z);scene.add(l);caveLights.push(l)};
+ const flameM=new THREE.MeshStandardMaterial({color:0xff9a3c,emissive:0xff5a10,emissiveIntensity:1.6});
+ for(const [tx,tz] of [[CX-6.5,CZ+3],[CX+6.5,CZ-3],[CX-6.5,CZ-8],[CX+6.5,CZ+6]]){
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.05,.07,1.4,6),trunkMat);pole.position.set(tx,1.5,tz);scene.add(pole);
+  const fm=new THREE.Mesh(new THREE.ConeGeometry(.16,.4,6),flameM);fm.position.set(tx,2.4,tz);scene.add(fm);
+ }
+ mkL(CX-5.5,2.5,CZ+3,0xff9a3c);mkL(CX+5.5,2.5,CZ-3,0xff9a3c);mkL(CX-5.5,2.5,CZ-8,0xff9a3c);mkL(CX,2.5,CZ-10,0xffb060);
+ const portal=new THREE.Mesh(new THREE.PlaneGeometry(3,3.6),new THREE.MeshBasicMaterial({color:0x9fe4ff,transparent:true,opacity:.85,side:THREE.DoubleSide}));
+ portal.position.set(CX,1.8,CZ+9.95);scene.add(portal);mkL(CX,2,CZ+8.5,0x8fd8ff);
+ addRock(CX-5.2,CZ+1,.8);addRock(CX+5.4,CZ-1,.9);addRock(CX-4.8,CZ-6,.7);addRock(CX+4.6,CZ-6.5,.75);addRock(CX-5,CZ-10,.8);addRock(CX+5,CZ+5,.7);
+ {const cv=document.createElement('canvas');cv.width=1024;cv.height=256;const c2=cv.getContext('2d');
+  c2.translate(512,128);c2.rotate(-.04);c2.textAlign='center';c2.textBaseline='middle';
+  c2.font='bold 120px "Comic Sans MS","Segoe Print",cursive';c2.fillStyle='#e8e2c6';c2.strokeStyle='rgba(0,0,0,.35)';c2.lineWidth=6;
+  c2.strokeText('MORE ESTUVO AQUÍ',0,-10);c2.fillText('MORE ESTUVO AQUÍ',0,-10);c2.fillRect(-380,70,760,8);
+  const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;
+  const tp=new THREE.Mesh(new THREE.PlaneGeometry(5.6,1.4),new THREE.MeshStandardMaterial({map:tx,transparent:true,roughness:1,emissive:0x2a2618,emissiveMap:tx}));
+  tp.rotation.y=Math.PI/2;tp.position.set(CX-6.97,2.5,CZ-1.5);scene.add(tp)}
+ const ch=new THREE.Group();
+ const cb=new THREE.Mesh(new THREE.BoxGeometry(1.1,.6,.7),wood);cb.position.y=.3;
+ const cl=new THREE.Mesh(new THREE.BoxGeometry(1.16,.18,.76),trunkMat);cl.position.y=.68;
+ const cg=new THREE.Mesh(new THREE.BoxGeometry(.18,.7,.8),mat(0xe0b640,.5));cg.position.y=.35;
+ ch.add(cb,cl,cg);ch.position.set(CX,0,CZ-10.2);scene.add(ch);
+ resources.push({type:'chest',x:CX,z:CZ-10.2,y:0,mesh:ch,active:true,label:'Cofre'});
+}
+function enterCave(){inCave=true;player.x=CX;player.z=CZ+5.5;player.yaw=0;player.pitch=0;fishState=0;say('⛰️ Entraste a la cueva. Hay algo escrito en la pared de la izquierda. El cofre está al fondo y la luz azul es la salida.');saveGame()}
+function exitCave(){inCave=false;player.x=EXITX;player.z=EXITZ;player.yaw=Math.atan2(-mDirX,-mDirZ);player.pitch=0;say('Saliste de la cueva.');saveGame()}
+function updateCave(){
+ if(inCave){if(player.z>CZ+8.4)exitCave();return}
+ const dx=player.x-MX,dz=player.z-MZ,along=dx*mDirX+dz*mDirZ,lat=-dx*mDirZ+dz*mDirX;
+ if(along<10.2&&along>8.4&&Math.abs(lat)<2.4)enterCave();
+}
+
 for(const r of resources){if(inSpring(r)){r.active=false;r.mesh.visible=false}}
 const dm=new THREE.Object3D(),gc=new THREE.Color();
 const bladeG=r=>{const g=new THREE.PlaneGeometry(.16,.6,1,2),p=g.attributes.position;for(let i=0;i<p.count;i++){const t=(p.getY(i)+.3)/.6;p.setXYZ(i,p.getX(i)*(1-.85*t),p.getY(i)+.3,t*t*.18)}g.computeVertexNormals();g.rotateY(r);return paint(g,(c,x,y)=>{c.set(0x3f7a35).lerp(new THREE.Color(0x8fcf63),Math.min(1,y/.6))})};
@@ -663,7 +733,7 @@ function saveGame(){
  if(dead||!SAVE_KEY)return;
  try{
   const data={
-    player:{x:player.x,z:player.z,yaw:player.yaw,pitch:player.pitch,health:player.health,hunger:player.hunger,thirst:player.thirst,wood:player.wood,stone:player.stone,coconut:player.coconut,rawMeat:player.rawMeat,cookedMeat:player.cookedMeat,water:player.water,canteen:player.canteen,axe:player.axe,pick:player.pick,bow:player.bow,arrows:player.arrows,spears:player.spears,equipped:player.equipped,rope:player.rope,rod:player.rod,berries:player.berries,rawFish:player.rawFish,cookedFish:player.cookedFish},
+    player:{x:inCave?EXITX:player.x,z:inCave?EXITZ:player.z,yaw:player.yaw,pitch:player.pitch,health:player.health,hunger:player.hunger,thirst:player.thirst,wood:player.wood,stone:player.stone,coconut:player.coconut,rawMeat:player.rawMeat,cookedMeat:player.cookedMeat,water:player.water,canteen:player.canteen,axe:player.axe,pick:player.pick,bow:player.bow,arrows:player.arrows,spears:player.spears,equipped:player.equipped,rope:player.rope,rod:player.rod,berries:player.berries,rawFish:player.rawFish,cookedFish:player.cookedFish},
     elapsed,won,
     resources:resources.map(r=>r.active),
     regrow:resources.map(r=>(r.type==='tree'||r.type==='berry')&&!r.active?Math.round(Math.min(r.t,1e9)):0),
@@ -717,7 +787,7 @@ const statDom={
 function updateHud(){
   const nearFire=!!nearOf('campfire',4.5);
   const inShel=insideShelter();
-  const cold=(!nearFire&&!inShel&&(rainK>.4||dayLight<.15));
+  const cold=(!nearFire&&!inShel&&!inCave&&(rainK>.4||dayLight<.15));
   const sig=[
     Math.round(player.health),Math.round(player.hunger),Math.round(player.thirst),
     player.wood,player.stone,player.coconut,player.rawMeat,player.cookedMeat,
@@ -853,6 +923,7 @@ function collect(){
   if(r.hp<2){say('🪓 Golpe '+r.hp+'/2');return}
   r.active=false;r.hp=0;r.mesh.visible=false;r.t=110;player.wood+=5;const rp=1+Math.floor(Math.random()*2);player.rope+=rp;updateHud();say('¡Talaste la palmera! +5 🪵 +'+rp+' 🪢 Va a volver a crecer.');SFX.collect();saveGame();return}
  if(r.type==='berry'){r.active=false;r.mesh.visible=false;r.t=70;const n=2+Math.floor(Math.random()*3);player.berries+=n;updateHud();say('Recogiste '+n+' bayas 🫐');SFX.collect();saveGame();return}
+ if(r.type==='chest'){r.active=false;r.mesh.visible=false;player.rope+=4;player.arrows+=6;player.stone+=4;player.berries+=4;updateHud();say('¡Abriste el cofre! +4 🪢 +6 ➳ +4 🪨 +4 🫐');SFX.collect();saveGame();return}
  const usePick=r.type==='stone'&&player.pick&&player.equipped==='pick';
  if(usePick)triggerSwing();
  r.active=false;r.mesh.visible=false;if(r.type==='wood')player.wood+=2;if(r.type==='stone')player.stone+=usePick?3:2;if(r.type==='coconut')player.coconut++;updateHud();say('Recogiste: '+r.label+(r.type==='stone'?' x'+(usePick?3:2):''));SFX.collect();saveGame()}
@@ -880,7 +951,7 @@ function drink(){
 
 // ---- Pesca y bayas ----
 let fishState=0,fishT=0,fishX=0,fishZ=0;
-const nearWater=()=>nearSpring()||Math.hypot(player.x,player.z)>50;
+const nearWater=()=>!inCave&&(nearSpring()||Math.hypot(player.x,player.z)>50);
 function fish(){
  if(fishState===0){fishState=1;fishT=2+Math.random()*4;fishX=player.x;fishZ=player.z;triggerSwing();say('🎣 Lanzaste la caña… esperá que pique.');return}
  if(fishState===2){fishState=0;triggerSwing();SFX.collect();const n=Math.random()<.2?2:1;player.rawFish+=n;updateHud();saveGame();say('¡Pescaste '+n+(n>1?' peces':' pez')+' 🐟!');return}
@@ -1103,7 +1174,7 @@ cook:()=>{burst(2400,.14,.25,'bandpass');tone(260,520,.16,'triangle',.16)},
 win:()=>[392,523,659,784].forEach((f,i)=>tone(f,f,.45,'triangle',.25,i*.18)),
 dead:()=>tone(300,60,1.2,'sawtooth',.25)
 };
-function updateAudio(now){if(!AC)return;const t=AC.currentTime,edge=Math.max(0,Math.min(1,(Math.hypot(player.x,player.z)-30)/26)),swell=.6+.4*Math.sin(now*.00045),shel=insideShelter();
+function updateAudio(now){if(!AC)return;const t=AC.currentTime,edge=inCave?0:Math.max(0,Math.min(1,(Math.hypot(player.x,player.z)-30)/26)),swell=.6+.4*Math.sin(now*.00045),shel=insideShelter();
 snd.sea.g.gain.setTargetAtTime((.05+.3*edge)*swell*(sleeping?.6:1),t,.3);
 snd.wind.g.gain.setTargetAtTime((.03+.05*edge+.05*rainK)*(.8+.2*Math.sin(now*.0007)),t,.5);
 snd.rain.g.gain.setTargetAtTime(rainK*.12*(shel?.35:1),t,.4);
@@ -1161,7 +1232,7 @@ ctx.clearRect(0,0,W,W);circ(68,'#237f9b');circ(60,'#d9c18b');circ(42,'#5f9150');
 ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.font='bold 14px system-ui';ctx.fillText('N',c,12);
 ctx.font='18px system-ui';
 for(const [sx,sz] of springs){ctx.fillStyle='#42b7c4';ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(X(sx),Y(sz),13,0,6.283);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.fillText('💧',X(sx),Y(sz)+1)}
-ctx.font='15px system-ui';ctx.fillText('⚓',X(-18),Y(48));
+ctx.font='15px system-ui';ctx.fillText('⚓',X(-18),Y(48));ctx.font='28px system-ui';ctx.fillText('⛰️',X(MX),Y(MZ));ctx.font='15px system-ui';
 for(const g of builtObjects)ctx.fillText(ICON[g.userData.recipe]||'📦',X(g.position.x),Y(g.position.z));
 ctx.save();ctx.translate(X(player.x),Y(player.z));ctx.rotate(Math.atan2(-Math.sin(player.yaw),Math.cos(player.yaw)));
 ctx.fillStyle='#ff5d4a';ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(7,8);ctx.lineTo(0,4);ctx.lineTo(-7,8);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
@@ -1394,7 +1465,7 @@ let vx=(fx*forward+rx*side)*speed,vz=(fz*forward+rz*side)*speed;mag=Math.hypot(v
 const mv=sleeping?0:1;let nx=player.x+vx*dt*mv,nz=player.z+vz*dt*mv;
 player.x=nx;player.z=nz;
 for(let it=0;it<2;it++){for(const o of obstacles){if(o.res&&!o.res.active)continue;const dx=player.x-o.x,dz=player.z-o.z,mn=o.r+.48,dd=Math.hypot(dx,dz);if(dd<mn){if(dd<.001){player.x+=mn;continue}player.x=o.x+dx/dd*mn;player.z=o.z+dz/dd*mn}}}
-const pr=Math.hypot(player.x,player.z);if(pr>R+.8){player.x*=(R+.8)/pr;player.z*=(R+.8)/pr}
+if(inCave){player.x=Math.max(CX-6.2,Math.min(CX+6.2,player.x));player.z=Math.max(CZ-11.2,Math.min(CZ+9.4,player.z))}else{const pr=Math.hypot(player.x,player.z);if(pr>R+.8){player.x*=(R+.8)/pr;player.z*=(R+.8)/pr}}
 if(mag>.4&&player.onGround&&!sleeping){stepT+=dt*Math.min(1,mag/speed);if(stepT>.42){stepT=0;burst(Math.hypot(player.x,player.z)>42?350:900,.09,.16,'lowpass')}}else stepT=.3;
 player.vy-=14*dt;camera.position.y+=player.vy*dt;if(camera.position.y<1.7){camera.position.y=1.7;player.vy=0;player.onGround=true}
 camera.position.x=player.x;camera.position.z=player.z;camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
@@ -1403,7 +1474,7 @@ updatePlaceGhost();
 const earlyScale=Math.min(1,0.45+elapsed/180);
 const dk=sleeping?8:1;player.hunger=Math.max(0,player.hunger-dt*.065*dk*earlyScale);player.thirst=Math.max(0,player.thirst-dt*.095*dk*earlyScale);
 const nearFire=!!nearOf('campfire',4.5);
-const coldRisk=!nearFire&&!insideShelter()&&(rainK>.4||dayLight<.15);
+const coldRisk=!nearFire&&!insideShelter()&&!inCave&&(rainK>.4||dayLight<.15);
 if(sleeping){if(player.hunger===0||player.thirst===0)wake('Te despertaste: tenías demasiada hambre o sed.');else player.health=Math.min(100,player.health+dt*5)}
 else if(player.hunger===0||player.thirst===0)player.health=Math.max(0,player.health-dt*.25);
 else if(coldRisk)player.health=Math.max(0,player.health-dt*.07*earlyScale);
@@ -1416,12 +1487,12 @@ const sn=Math.sin((hour+min/60-6)/12*Math.PI),d=Math.max(0,Math.min(1,(sn+.2)/.6
 weatherT-=dt;if(weatherT<=0){raining=!raining;weatherT=raining?40+Math.random()*50:90+Math.random()*80;say(raining?'Empieza a llover. Podés beber agua de lluvia.':'Dejó de llover.')}
 rainK+=((raining?1:0)-rainK)*Math.min(1,dt*.8);const wet=1-.4*rainK;
 const nl=raining?'🌧️ Lluvia':(d>.05?'☀️ Despejado':'🌙 Noche despejada');if(nl!==wl){wl=nl;weatherEl.textContent=nl}
-sun.intensity=(.18+2.05*d)*wet;hemi.intensity=(.58+1.25*d)*wet;
-scene.background.setHSL(.56,.32-.22*rainK,(.11+.39*d)*(1-.25*rainK));scene.fog.color.copy(scene.background);scene.fog.near=65-40*rainK;scene.fog.far=185-95*rainK;
-const ca=ctxAction();if(ca){if(openBtn.textContent!==ca.label)openBtn.textContent=ca.label;if(openBtn.style.display!=='block')openBtn.style.display='block'}else if(openBtn.style.display!=='none')openBtn.style.display='none';rain.visible=rainK>.02&&!insideShelter();rain.material.opacity=.5*rainK;updateRain(dt);
+sun.intensity=inCave?.04:(.18+2.05*d)*wet;hemi.intensity=inCave?.4:(.58+1.25*d)*wet;
+scene.background.setHSL(.56,.32-.22*rainK,(.11+.39*d)*(1-.25*rainK));scene.fog.color.copy(scene.background);scene.fog.near=65-40*rainK;scene.fog.far=185-95*rainK;if(inCave){scene.background.setHSL(.6,.2,.02);scene.fog.color.copy(scene.background);scene.fog.near=3;scene.fog.far=28}for(let i=0;i<caveLights.length;i++)caveLights[i].intensity=inCave?32+4*Math.sin(now*.011+i*2):0;
+const ca=ctxAction();if(ca){if(openBtn.textContent!==ca.label)openBtn.textContent=ca.label;if(openBtn.style.display!=='block')openBtn.style.display='block'}else if(openBtn.style.display!=='none')openBtn.style.display='none';rain.visible=rainK>.02&&!insideShelter()&&!inCave;rain.material.opacity=.5*rainK;updateRain(dt);
 updateArrows(dt,now);
 updateAnimals(dt,now);
-updateTrees(dt);updateBerries(dt);updateFishing(dt);
+updateTrees(dt);updateBerries(dt);updateFishing(dt);updateCave();
 updateCrosshair();
 updateHud();
 }
