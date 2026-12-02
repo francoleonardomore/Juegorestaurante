@@ -192,6 +192,43 @@ handGroup.add(axeMesh,pickMesh,bowMesh);
 let swingT=0;
 function triggerSwing(){swingT=.28}
 
+// ---- Flechas disparadas ----
+const arrows=[];
+function shootArrow(){
+  if(player.arrows<=0){say('No tenés flechas ➳. Fabricá en Construcción.');return}
+  player.arrows--;
+  triggerSwing();
+  const dir=new THREE.Vector3();
+  camera.getWorldDirection(dir);
+  const arrowGroup=new THREE.Group();
+  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.01,.01,.55,6),trunkMat);
+  shaft.rotation.x=Math.PI/2;
+  const tip=new THREE.Mesh(new THREE.ConeGeometry(.024,.07,5),rockMat);
+  tip.rotation.x=-Math.PI/2;
+  tip.position.z=-.3;
+  arrowGroup.add(shaft,tip);
+  const startPos=camera.position.clone().addScaledVector(dir,.65);
+  arrowGroup.position.copy(startPos);
+  arrowGroup.lookAt(startPos.clone().add(dir));
+  scene.add(arrowGroup);
+  arrows.push({mesh:arrowGroup,vel:dir.multiplyScalar(28),life:3});
+  syncHandModel();
+  updateHud();
+  saveGame();
+}
+function updateArrows(dt){
+  for(let i=arrows.length-1;i>=0;i--){
+    const a=arrows[i];
+    a.life-=dt;
+    a.mesh.position.addScaledVector(a.vel,dt);
+    a.vel.y-=9.8*dt;
+    if(a.life<=0||a.mesh.position.y<=0.05){
+      scene.remove(a.mesh);
+      arrows.splice(i,1);
+    }
+  }
+}
+
 const water=new THREE.Mesh(new THREE.PlaneGeometry(500,500),new THREE.MeshStandardMaterial({color:0x237f9b,roughness:.28,metalness:.12}));water.rotation.x=-Math.PI/2;water.position.y=-.35;scene.add(water);
 const island=new THREE.Mesh(new THREE.CylinderGeometry(60,68,3.2,96,1),sand);island.position.y=-1.7;island.receiveShadow=true;scene.add(island);
 const foam=new THREE.Mesh(new THREE.RingGeometry(60.2,63.5,64),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.28,side:THREE.DoubleSide}));foam.rotation.x=-Math.PI/2;foam.position.y=-.32;scene.add(foam);
@@ -277,6 +314,8 @@ function syncHandModel(){
   pickMesh.visible=player.equipped==='pick';
   bowMesh.visible=player.equipped==='bow';
   nockedArrow.visible=nockedTip.visible=player.bow&&player.arrows>0;
+  const collectBtn=document.getElementById('collect');
+  if(collectBtn)collectBtn.textContent=player.equipped==='bow'?'DISPARAR':'RECOGER';
 }
 function updateEquipBtn(){
   const btn=document.getElementById('eqBtn');
@@ -329,7 +368,10 @@ function updateHud(){
   updateEquipBtn();
 }
 function nearest(){let best=null,bd=3.2;for(const r of resources){if(!r.active)continue;const d=Math.hypot(r.x-player.x,r.z-player.z);if(d<bd){bd=d;best=r}}return best}
-function collect(){if(!running||paused)return;const r=nearest();if(!r){
+function collect(){
+ if(!running||paused)return;
+ if(player.equipped==='bow'){shootArrow();return}
+ const r=nearest();if(!r){
   if(nearCrate()){openCrate();return}
   if(nearSpring()){if(!player.canteen){say('Necesitás una cantimplora. Construila desde la mochila.');return}if(player.water>=4){say('La cantimplora ya está llena.');return}player.water=4;updateHud();say('Llenaste la cantimplora.');SFX.drink();saveGame();return}
   say('No hay recursos cerca. Explorá la zona.');return}
@@ -423,7 +465,7 @@ try{muted=localStorage.getItem('isla_mute')==='1'}catch(e){}
 function initAudio(){if(AC)return;try{
 AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=muted?0:.8;master.connect(AC.destination);
 noiseBuf=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-const loop=(type,freq,q)=>{const src=AC.createBufferSource();src.buffer=noiseBuf;src.loop=true;const f=AC.createBiquadFilter();f.type=type;f.frequency.value=freq;if(q)f.Q.value=q;const g=AC.createGain();g.gain.value=0;src.connect(f);f.connect(g);f.connect(master);src.start();return{g,f}};
+const loop=(type,freq,q)=>{const src=AC.createBufferSource();src.buffer=noiseBuf;src.loop=true;const f=AC.createBiquadFilter();f.type=type;f.frequency.value=freq;if(q)f.Q.value=q;const g=AC.createGain();g.gain.value=0;src.connect(f);f.connect(g);g.connect(master);src.start();return{g,f}};
 snd.sea=loop('lowpass',500);snd.wind=loop('bandpass',700,.6);snd.rain=loop('highpass',2500);
 const o=AC.createOscillator();o.frequency.value=4300;const og=AC.createGain();og.gain.value=0;const l=AC.createOscillator();l.frequency.value=9;const lg=AC.createGain();lg.gain.value=0;l.connect(lg);lg.connect(og.gain);o.connect(og);og.connect(master);o.start();l.start();snd.cr={og,lg};
 }catch(e){AC=null}}
@@ -656,6 +698,7 @@ const nl=raining?'🌧️ Lluvia':(d>.05?'☀️ Despejado':'🌙 Noche despejad
 sun.intensity=(.18+2.05*d)*wet;hemi.intensity=(.58+1.25*d)*wet;
 scene.background.setHSL(.56,.32-.22*rainK,(.11+.39*d)*(1-.25*rainK));scene.fog.color.copy(scene.background);scene.fog.near=65-40*rainK;scene.fog.far=185-95*rainK;
 const ca=ctxAction();if(ca){if(openBtn.textContent!==ca.label)openBtn.textContent=ca.label;openBtn.style.display='block'}else openBtn.style.display='none';rain.visible=rainK>.02&&!insideShelter();rain.material.opacity=.5*rainK;updateRain(dt);
+updateArrows(dt);
 updateTrees(dt);updateHud();
 }
 if(swingT>0){
