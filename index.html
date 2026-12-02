@@ -18,7 +18,7 @@ canvas{display:block}#game{position:fixed;inset:0}
 .track{height:7px;background:#ffffff26;border-radius:10px;overflow:hidden}.fill{height:100%;width:100%;border-radius:10px;background:#63d49a}
 #topright{position:absolute;right:10px;top:max(10px,env(safe-area-inset-top));text-align:right;font-size:12px;max-width:155px}
 #inventory,#bagToggle{position:absolute;left:50%;transform:translateX(-50%);top:max(10px,env(safe-area-inset-top));pointer-events:auto;z-index:6}
-#inventory{font-size:12px;min-width:150px;max-width:220px}
+#inventory{font-size:12px;min-width:155px;max-width:240px}
 #bagToggle{background:#0a2029e8;border:1px solid #ffffff66;color:white;border-radius:12px;padding:10px 12px;font-weight:800;font-size:11px;white-space:nowrap}
 #inventory.hidden{display:none}
 #inventoryHead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
@@ -32,7 +32,8 @@ canvas{display:block}#game{position:fixed;inset:0}
 #bagActions{display:flex;gap:7px;margin-top:9px;flex-wrap:wrap}
 #bagActions button{background:#234b46;color:white;border:1px solid #ffffff35;border-radius:9px;padding:7px 9px;font-size:11px;font-weight:800}
 #message{position:absolute;left:50%;top:62%;transform:translateX(-50%);padding:9px 14px;background:var(--glass);border:1px solid var(--line);border-radius:12px;font-size:13px;text-align:center;max-width:80%;opacity:0;transition:opacity .2s}
-#crosshair{position:absolute;left:50%;top:50%;width:8px;height:8px;transform:translate(-50%,-50%);border:1px solid #fff;border-radius:50%;opacity:.85}
+#crosshair{position:absolute;left:50%;top:50%;width:8px;height:8px;transform:translate(-50%,-50%);border:1px solid #fff;border-radius:50%;opacity:.85;transition:transform .12s,border-color .12s,background .12s}
+#crosshair.target{transform:translate(-50%,-50%) scale(1.45);border-color:#88f7c4;background:rgba(136,247,196,.28)}
 #controls{position:absolute;inset:0;pointer-events:none}
 #stickArea{position:absolute;left:18px;bottom:22px;width:142px;height:142px;border-radius:50%;background:#ffffff12;border:1px solid #ffffff35;pointer-events:auto;touch-action:none}
 #stick{position:absolute;left:45px;top:45px;width:52px;height:52px;border-radius:50%;background:#ffffff55;border:1px solid #ffffff90;box-shadow:0 3px 12px #0006}
@@ -101,7 +102,7 @@ h1{font-size:34px;letter-spacing:5px;margin:0 0 4px}#startCard p,#overCard p,#wi
     <div id="lookHint">Deslizá la pantalla<br>para mirar alrededor</div>
     <div class="actions">
       <button class="action" id="collect">RECOGER</button>
-      <button class="action" id="eat">COMER 🥥</button>
+      <button class="action" id="eat">COMER</button>
       <button class="action" id="drink">BEBER 💧</button>
       <button class="action" id="jump">SALTAR</button>
     </div>
@@ -156,7 +157,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWid
 const hemi=new THREE.HemisphereLight(0xc8efff,0x5a4930,1.8);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffedc4,2.2);sun.position.set(-25,38,18);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
 const mat=(color,roughness=1)=>new THREE.MeshStandardMaterial({color,roughness});
-const sand=mat(0xd9c18b),grass=mat(0x527d42),wood=mat(0x79502e),rockMat=mat(0x939894,.65),trunkMat=mat(0x7a5335,.82),coconutMat=mat(0x6b4328);
+const sand=mat(0xd9c18b),grass=mat(0x527d42),wood=mat(0x79502e),rockMat=mat(0x939894,.65),trunkMat=mat(0x7a5335,.82),coconutMat=mat(0x6b4328),rawMeatMat=mat(0xc95a54,.75),cookedMeatMat=mat(0x7c3f24,.8);
 
 // ---- Herramientas y armas en mano (vista en primera persona) ----
 const handGroup=new THREE.Group();
@@ -217,9 +218,64 @@ handGroup.add(axeMesh,pickMesh,bowMesh,spearMesh);
 let swingT=0;
 function triggerSwing(){swingT=.28}
 
-// ---- Flechas y lanzas disparadas / tiradas ----
+// ---- Fauna de la isla (cangrejos e iguanas) ----
+const animals=[];
+const crabMat=mat(0xd44b38,.75),iguanaMat=mat(0x4b8a42,.8),eyeMat=mat(0x141718,.4);
+function createAnimalMesh(kind){
+  const g=new THREE.Group();
+  if(kind==='crab'){
+    const shell=new THREE.Mesh(new THREE.BoxGeometry(.42,.18,.32),crabMat);
+    shell.position.y=.14;shell.castShadow=true;g.add(shell);
+    for(const sx of [-.26,.26]){
+      const arm=new THREE.Mesh(new THREE.BoxGeometry(.18,.1,.1),crabMat);
+      arm.position.set(sx,.16,.14);g.add(arm);
+      const claw=new THREE.Mesh(new THREE.BoxGeometry(.14,.12,.16),crabMat);
+      claw.position.set(sx*1.12,.16,.24);g.add(claw);
+    }
+    for(const ez of [.12]){
+      for(const ex of [-.11,.11]){
+        const eye=new THREE.Mesh(new THREE.SphereGeometry(.04,6,5),eyeMat);
+        eye.position.set(ex,.25,ez);g.add(eye);
+      }
+    }
+  }else{
+    const body=new THREE.Mesh(new THREE.BoxGeometry(.26,.22,.68),iguanaMat);
+    body.position.y=.22;body.castShadow=true;g.add(body);
+    const head=new THREE.Mesh(new THREE.BoxGeometry(.2,.18,.24),iguanaMat);
+    head.position.set(0,.26,.42);g.add(head);
+    const tail=new THREE.Mesh(new THREE.ConeGeometry(.09,.65,6),iguanaMat);
+    tail.rotation.x=-Math.PI/2.3;tail.position.set(0,.22,-.55);g.add(tail);
+    for(const ex of [-.08,.08]){
+      const eye=new THREE.Mesh(new THREE.SphereGeometry(.032,6,5),eyeMat);
+      eye.position.set(ex,.32,.48);g.add(eye);
+    }
+  }
+  return g;
+}
+function spawnAnimal(kind,x,z){
+  const mesh=createAnimalMesh(kind);
+  mesh.position.set(x,0,z);
+  scene.add(mesh);
+  animals.push({
+    kind,
+    label:kind==='crab'?'Cangrejo':'Iguana',
+    x,z,
+    yaw:rnd()*Math.PI*2,
+    hp:kind==='crab'?1:2,
+    alive:true,
+    respawnT:0,
+    aiT:rnd()*2,
+    attackCd:0,
+    mesh
+  });
+}
+for(let i=0;i<7;i++){const a=rnd()*Math.PI*2,r=42+rnd()*12;spawnAnimal('crab',Math.cos(a)*r,Math.sin(a)*r)}
+for(let i=0;i<6;i++){const a=rnd()*Math.PI*2,r=8+rnd()*30;spawnAnimal('iguana',Math.cos(a)*r,Math.sin(a)*r)}
+
+// ---- Objetos tirados en el suelo (lanza brillante y carne) ----
 const arrows=[];
 const droppedSpears=[];
+const droppedMeat=[];
 const spearGlowMat=new THREE.MeshBasicMaterial({color:0x7effd4,transparent:true,opacity:.65,side:THREE.DoubleSide});
 const spearBeaconMat=new THREE.MeshBasicMaterial({color:0x5ef2c2,transparent:true,opacity:.32,depthWrite:false});
 
@@ -244,10 +300,27 @@ function createSpearVisual(withGlow=false){
   return g;
 }
 
+function dropRawMeat(x,z){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(.34,.16,.24),rawMeatMat);
+  m.position.set(x,.14,z);m.rotation.y=rnd()*6.28;m.castShadow=true;
+  scene.add(m);
+  droppedMeat.push({x,z,mesh:m,active:true});
+}
+function nearestDroppedMeat(){
+  let best=null,bd=3.2;
+  for(const m of droppedMeat){
+    if(!m.active)continue;
+    const d=Math.hypot(m.x-player.x,m.z-player.z);
+    if(d<bd){bd=d;best=m}
+  }
+  return best;
+}
+
 function shootArrow(){
   if(player.arrows<=0){say('No tenés flechas ➳. Fabricá en Construcción.');return}
   player.arrows--;
   triggerSwing();
+  SFX.throwSound();
   const dir=new THREE.Vector3();
   camera.getWorldDirection(dir);
   const arrowGroup=new THREE.Group();
@@ -261,7 +334,7 @@ function shootArrow(){
   arrowGroup.position.copy(startPos);
   arrowGroup.lookAt(startPos.clone().add(dir));
   scene.add(arrowGroup);
-  arrows.push({mesh:arrowGroup,vel:dir.multiplyScalar(28),life:3});
+  arrows.push({mesh:arrowGroup,vel:dir.multiplyScalar(28),life:3,dmg:1,isSpear:false,yaw:player.yaw});
   syncHandModel();
   updateHud();
   saveGame();
@@ -270,6 +343,7 @@ function throwSpear(){
   if(player.spears<=0){say('No tenés lanzas 🔱. Fabricá en Construcción.');return}
   player.spears--;
   triggerSwing();
+  SFX.throwSound();
   const dir=new THREE.Vector3();
   camera.getWorldDirection(dir);
   const spearGroup=createSpearVisual(true);
@@ -277,7 +351,7 @@ function throwSpear(){
   spearGroup.position.copy(startPos);
   spearGroup.lookAt(startPos.clone().add(dir));
   scene.add(spearGroup);
-  arrows.push({mesh:spearGroup,vel:dir.multiplyScalar(22),life:4,isSpear:true,yaw:player.yaw});
+  arrows.push({mesh:spearGroup,vel:dir.multiplyScalar(22),life:4,dmg:2,isSpear:true,yaw:player.yaw});
   syncHandModel();
   updateHud();
   saveGame();
@@ -291,7 +365,7 @@ function landSpear(x,z,yaw){
   body.rotation.x=-.22;
   holder.add(body);
   scene.add(holder);
-  droppedSpears.push({x,z,mesh:holder,ring:body.userData.ring,beam:body.userData.beam,active:true});
+  droppedSpears.push({x,z,yaw,mesh:holder,ring:body.userData.ring,beam:body.userData.beam,active:true});
 }
 function nearestDroppedSpear(){
   let best=null,bd=3.2;
@@ -302,24 +376,49 @@ function nearestDroppedSpear(){
   }
   return best;
 }
+function damageAnimal(an,dmg,dropX,dropZ){
+  if(!an.alive)return;
+  an.hp-=dmg;
+  SFX.hit();
+  if(an.hp>0){
+    say(an.label+' golpeado ('+an.hp+' vida restante)');
+    return;
+  }
+  an.alive=false;
+  an.respawnT=75;
+  an.mesh.visible=false;
+  dropRawMeat(dropX??an.x,dropZ??an.z);
+  say('¡Cazaste un '+an.label.toLowerCase()+'! Soltó carne cruda 🥩.');
+}
 function updateArrows(dt,now=0){
   for(let i=arrows.length-1;i>=0;i--){
     const a=arrows[i];
     a.life-=dt;
     a.mesh.position.addScaledVector(a.vel,dt);
     a.vel.y-=9.8*dt;
-    if(a.mesh.position.y<=0.08){
+
+    let hitAnimal=null;
+    for(const an of animals){
+      if(!an.alive)continue;
+      if(Math.hypot(a.mesh.position.x-an.x,a.mesh.position.z-an.z)<.95&&Math.abs(a.mesh.position.y-.25)<.75){
+        hitAnimal=an;break;
+      }
+    }
+    if(hitAnimal){
+      damageAnimal(hitAnimal,a.dmg||1,hitAnimal.x,hitAnimal.z);
       if(a.isSpear){
-        const pr=Math.hypot(a.mesh.position.x,a.mesh.position.z);
-        let lx=a.mesh.position.x,lz=a.mesh.position.z;
+        const pr=Math.hypot(hitAnimal.x,hitAnimal.z);
+        let lx=hitAnimal.x,lz=hitAnimal.z;
         if(pr>R+.5){lx*=(R+.5)/pr;lz*=(R+.5)/pr}
         landSpear(lx,lz,a.yaw||0);
       }
       scene.remove(a.mesh);
       arrows.splice(i,1);
+      saveGame();
       continue;
     }
-    if(a.life<=0){
+
+    if(a.mesh.position.y<=0.08||a.life<=0){
       if(a.isSpear){
         const pr=Math.hypot(a.mesh.position.x,a.mesh.position.z);
         let lx=a.mesh.position.x,lz=a.mesh.position.z;
@@ -404,7 +503,7 @@ bushes.count=bn;bushes.frustumCulled=false;scene.add(bushes);
 const wreck=new THREE.Group();const hull=new THREE.Mesh(new THREE.BoxGeometry(3,.55,1.1),wood);hull.rotation.z=-.18;hull.position.y=.4;wreck.add(hull);const mast=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,2.7,6),trunkMat);mast.position.set(0,1.7,0);mast.rotation.z=.3;wreck.add(mast);wreck.position.set(-18,0,48);wreck.rotation.y=.7;scene.add(wreck);
 for(let i=0;i<9;i++){const a=i/9*Math.PI*2;const m=new THREE.Mesh(new THREE.ConeGeometry(2+rnd()*2,7+rnd()*7,5),mat(0x55766d));m.position.set(Math.cos(a)*100,3,Math.sin(a)*100);scene.add(m)}
 
-const player={x:0,z:5,yaw:0,pitch:0,vy:0,onGround:true,health:100,hunger:100,thirst:100,wood:0,stone:0,coconut:0,water:0,canteen:0,axe:0,pick:0,bow:0,arrows:0,spears:0,equipped:'none'};
+const player={x:0,z:5,yaw:0,pitch:0,vy:0,onGround:true,health:100,hunger:100,thirst:100,wood:0,stone:0,coconut:0,rawMeat:0,cookedMeat:0,water:0,canteen:0,axe:0,pick:0,bow:0,arrows:0,spears:0,equipped:'none'};
 camera.position.set(player.x,1.7,player.z);
 
 const EQ_LABELS={none:'🖐️ Mano',axe:'🪓 Hacha',pick:'⛏️ Pico',bow:'🏹 Arco',spear:'🔱 Lanza'};
@@ -455,7 +554,15 @@ let SAVE_KEY=null;
 function saveGame(){
  if(dead||!SAVE_KEY)return;
  try{
-  const data={player:{x:player.x,z:player.z,yaw:player.yaw,pitch:player.pitch,health:player.health,hunger:player.hunger,thirst:player.thirst,wood:player.wood,stone:player.stone,coconut:player.coconut,water:player.water,canteen:player.canteen,axe:player.axe,pick:player.pick,bow:player.bow,arrows:player.arrows,spears:player.spears,equipped:player.equipped},elapsed,won,resources:resources.map(r=>r.active),regrow:resources.map(r=>r.type==='tree'&&!r.active?Math.round(Math.min(r.t,1e9)):0),built:builtObjects.map(g=>({x:g.position.x,z:g.position.z,id:g.userData.recipe||'crate',store:g.userData.store,rotY:g.rotation.y||0}))};
+  const data={
+    player:{x:player.x,z:player.z,yaw:player.yaw,pitch:player.pitch,health:player.health,hunger:player.hunger,thirst:player.thirst,wood:player.wood,stone:player.stone,coconut:player.coconut,rawMeat:player.rawMeat,cookedMeat:player.cookedMeat,water:player.water,canteen:player.canteen,axe:player.axe,pick:player.pick,bow:player.bow,arrows:player.arrows,spears:player.spears,equipped:player.equipped},
+    elapsed,won,
+    resources:resources.map(r=>r.active),
+    regrow:resources.map(r=>r.type==='tree'&&!r.active?Math.round(Math.min(r.t,1e9)):0),
+    built:builtObjects.map(g=>({x:g.position.x,z:g.position.z,id:g.userData.recipe||'crate',store:g.userData.store,rotY:g.rotation.y||0})),
+    droppedSpears:droppedSpears.filter(s=>s.active).map(s=>({x:s.x,z:s.z,yaw:s.yaw||0})),
+    droppedMeat:droppedMeat.filter(m=>m.active).map(m=>({x:m.x,z:m.z}))
+  };
   localStorage.setItem(SAVE_KEY,JSON.stringify(data));
  }catch(err){warnStorage()}
 }
@@ -468,19 +575,32 @@ function loadGame(){
   if(Math.hypot(player.x,player.z)>R){player.x=0;player.z=5}
   elapsed=Number.isFinite(data.elapsed)?Math.max(0,data.elapsed):0;won=Number.isFinite(data.won)?data.won:0;
   resources.forEach((r,i)=>{if(data.resources[i]===false){r.active=false;r.mesh.visible=false;if(r.type==='tree')r.t=inSpring(r)?1e9:(data.regrow&&data.regrow[i]>0?data.regrow[i]:30)}});
+  if(Array.isArray(data.droppedSpears)){
+    for(const s of data.droppedSpears){
+      if(s&&Number.isFinite(s.x)&&Number.isFinite(s.z))landSpear(s.x,s.z,Number.isFinite(s.yaw)?s.yaw:0);
+    }
+  }
+  if(Array.isArray(data.droppedMeat)){
+    for(const m of data.droppedMeat){
+      if(m&&Number.isFinite(m.x)&&Number.isFinite(m.z))dropRawMeat(m.x,m.z);
+    }
+  }
   camera.position.set(player.x,1.7,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
   syncHandModel();updateHud();return data;
  }catch(err){return null}
 }
 function updateHud(){
   for(const k of ['health','hunger','thirst']){const v=Math.max(0,player[k]);document.getElementById(k).style.width=v+'%';document.getElementById(k+'N').textContent=Math.round(v);document.getElementById(k).style.background=k==='health'?'#e66c65':k==='hunger'?'#e7b85c':'#5ebce0'}
+  const meatTxt=(player.rawMeat||player.cookedMeat)?`<br>🥩 Cruda: ${player.rawMeat} · 🍖 Asada: ${player.cookedMeat}`:'';
   const gear=[
     player.axe?'🪓 Hacha':'',
     player.pick?'⛏️ Pico':'',
     player.bow?`🏹 Arco (${player.arrows} ➳)`:(!player.bow&&player.arrows?`➳ ${player.arrows} flechas`:''),
     player.spears>0?`🔱 Lanza (${player.spears})`:''
   ].filter(Boolean).join(' · ');
-  document.getElementById('items').innerHTML=`🪵 ${player.wood} &nbsp; 🪨 ${player.stone}<br>🥥 ${player.coconut} &nbsp; 💧 ${player.water}${player.canteen?'/4':''}`+(gear?`<br>${gear}`:'');
+  document.getElementById('items').innerHTML=`🪵 ${player.wood} &nbsp; 🪨 ${player.stone}<br>🥥 ${player.coconut} &nbsp; 💧 ${player.water}${player.canteen?'/4':''}`+meatTxt+(gear?`<br>${gear}`:'');
+  const eatBtn=document.getElementById('eat');
+  if(eatBtn)eatBtn.textContent=player.cookedMeat>0?'COMER 🍖':(player.coconut>0?'COMER 🥥':(player.rawMeat>0?'COMER 🥩':'COMER'));
   updateEquipBtn();
 }
 function nearest(){
@@ -496,6 +616,33 @@ function nearest(){
   }
   return best;
 }
+function nearestFenceToRemove(){
+  let best=null,bd=2.6;
+  for(const g of builtObjects){
+    if(g.userData.recipe!=='fence')continue;
+    const d=Math.hypot(g.position.x-player.x,g.position.z-player.z);
+    if(d<bd){bd=d;best=g}
+  }
+  return best;
+}
+function removeFence(g){
+  const idx=builtObjects.indexOf(g);
+  if(idx===-1)return false;
+  builtObjects.splice(idx,1);
+  scene.remove(g);
+  const rotY=g.rotation.y||0,c=Math.cos(rotY),s=Math.sin(rotY);
+  for(const lx of [-.85,0,.85]){
+    const ox=g.position.x+lx*c,oz=g.position.z-lx*s;
+    const oi=obstacles.findIndex(o=>!o.res&&Math.abs(o.x-ox)<.05&&Math.abs(o.z-oz)<.05);
+    if(oi!==-1)obstacles.splice(oi,1);
+  }
+  player.wood+=2;
+  updateHud();
+  saveGame();
+  SFX.collect();
+  say('Quitaste la cerca (+2 🪵 devueltos).');
+  return true;
+}
 function pickupDroppedSpear(){
   const sp=nearestDroppedSpear();
   if(!sp)return false;
@@ -510,12 +657,26 @@ function pickupDroppedSpear(){
   say('¡Recogiste tu lanza 🔱!');
   return true;
 }
+function pickupDroppedMeat(){
+  const dmObj=nearestDroppedMeat();
+  if(!dmObj)return false;
+  dmObj.active=false;
+  scene.remove(dmObj.mesh);
+  player.rawMeat++;
+  updateHud();
+  SFX.collect();
+  saveGame();
+  say('¡Recogiste carne cruda 🥩! Cocinala en una fogata 🔥.');
+  return true;
+}
 function collect(){
  if(!running||paused)return;
  if(pickupDroppedSpear())return;
+ if(pickupDroppedMeat())return;
  if(player.equipped==='bow'){shootArrow();return}
  if(player.equipped==='spear'){throwSpear();return}
  const r=nearest();if(!r){
+  const fnc=nearestFenceToRemove();if(fnc){removeFence(fnc);return}
   if(nearCrate()){openCrate();return}
   if(nearSpring()){if(!player.canteen){say('Necesitás una cantimplora. Construila desde la mochila.');return}if(player.water>=4){say('La cantimplora ya está llena.');return}player.water=4;updateHud();say('Llenaste la cantimplora.');SFX.drink();saveGame();return}
   say('No hay recursos cerca o mirá hacia el recurso.');return}
@@ -528,7 +689,40 @@ function collect(){
  const usePick=r.type==='stone'&&player.pick&&player.equipped==='pick';
  if(usePick)triggerSwing();
  r.active=false;r.mesh.visible=false;if(r.type==='wood')player.wood+=2;if(r.type==='stone')player.stone+=usePick?2:1;if(r.type==='coconut')player.coconut++;updateHud();say('Recogiste: '+r.label+(usePick?' x2 ⛏️':''));SFX.collect();saveGame()}
-function eat(){if(player.coconut>0){player.coconut--;player.hunger=Math.min(100,player.hunger+24);player.thirst=Math.min(100,player.thirst+8);say('Comiste un coco.');SFX.eat();updateHud();saveGame()}else say('No tenés cocos. Buscá en la playa o bajo las palmeras.')}
+function eat(){
+ if(player.cookedMeat>0){
+  player.cookedMeat--;
+  player.hunger=Math.min(100,player.hunger+42);
+  player.health=Math.min(100,player.health+15);
+  say('Comiste carne asada 🍖 (+42 hambre, +15 salud).');
+  SFX.eat();updateHud();saveGame();return;
+ }
+ if(player.coconut>0){
+  player.coconut--;
+  player.hunger=Math.min(100,player.hunger+24);
+  player.thirst=Math.min(100,player.thirst+8);
+  say('Comiste un coco 🥥.');
+  SFX.eat();updateHud();saveGame();return;
+ }
+ if(player.rawMeat>0){
+  player.rawMeat--;
+  player.hunger=Math.min(100,player.hunger+14);
+  player.health=Math.max(0,player.health-8);
+  say('Comiste carne cruda 🥩: mejor asala en una fogata 🔥.');
+  SFX.eat();updateHud();saveGame();return;
+ }
+ say('No tenés comida. Buscá cocos o cazá cangrejos/iguanas.');
+}
+function cookMeat(){
+ if(!nearOf('campfire',3.4)){say('Acercate a una fogata 🔥 para cocinar.');return}
+ if(player.rawMeat<=0){say('No tenés carne cruda 🥩 para cocinar.');return}
+ player.rawMeat--;
+ player.cookedMeat++;
+ SFX.cook();
+ updateHud();
+ saveGame();
+ say('¡Asaste carne! Ahora tenés carne asada 🍖.');
+}
 function drink(){
  if(player.water>0){player.water--;player.thirst=Math.min(100,player.thirst+40);say('Bebiste agua de tu mochila.');SFX.drink();updateHud();saveGame();return}
  if(nearSpring()){player.thirst=Math.min(100,player.thirst+55);say('Tomaste agua fresca del manantial.');SFX.drink();updateHud();saveGame();return}
@@ -550,8 +744,8 @@ const recipes=[
 {id:'bow',name:'🏹 Arco',cost:{wood:5,stone:1},desc:'Arma a distancia. Equipala con el botón o la tecla Q.'},
 {id:'arrows',name:'➳ Flechas (x5)',cost:{wood:2,stone:2},desc:'Fabricá 5 flechas para usar con tu arco.'},
 {id:'spear',name:'🔱 Lanza',cost:{wood:3,stone:1},desc:'Arma arrojadiza. Equipala con el botón o la tecla Q y lanzala con DISPARAR.'},
-{id:'fence',name:'🚧 Cerca',cost:{wood:2,stone:0},desc:'Tramo de cerca para ir cerrando un lugar o delimitar tu zona.'},
-{id:'campfire',name:'🔥 Fogata',cost:{wood:4,stone:3},desc:'Una fogata para iluminar el campamento.'},
+{id:'fence',name:'🚧 Cerca',cost:{wood:2,stone:0},desc:'Tramo de cerca. Con RECOGER cerca la podés quitar y recuperar 2 🪵.'},
+{id:'campfire',name:'🔥 Fogata',cost:{wood:4,stone:3},desc:'Ilumina de noche, da calor y te deja asar carne cruda 🥩 → 🍖.'},
 {id:'shelter',name:'⛺ Refugio',cost:{wood:8,stone:2},desc:'Un refugio sencillo para tu campamento.'},
 {id:'crate',name:'📦 Caja de suministros',cost:{wood:5,stone:1},desc:'Una caja para marcar tu zona de campamento.'},
 {id:'canteen',name:'🫙 Cantimplora',cost:{wood:3,stone:0},desc:'Llevá agua del manantial (hasta 4). Se llena con RECOGER junto al agua.'},
@@ -689,6 +883,9 @@ chop:()=>{burst(700,.08,.35);tone(180,90,.08,'square',.15)},
 eat:()=>{burst(1800,.07,.35);burst(1400,.07,.3,'bandpass',.12)},
 drink:()=>{tone(300,700,.09,'sine',.2);tone(400,850,.09,'sine',.2,.1);tone(350,800,.09,'sine',.2,.2)},
 build:()=>{for(let i=0;i<3;i++){tone(140,60,.12,'square',.2,i*.22);burst(2200,.05,.25,'bandpass',i*.22)}},
+throwSound:()=>{burst(1200,.09,.22,'bandpass');tone(460,210,.11,'triangle',.18)},
+hit:()=>{burst(420,.1,.32,'bandpass');tone(130,65,.12,'square',.2)},
+cook:()=>{burst(2400,.14,.25,'bandpass');tone(260,520,.16,'triangle',.16)},
 win:()=>[392,523,659,784].forEach((f,i)=>tone(f,f,.45,'triangle',.25,i*.18)),
 dead:()=>tone(300,60,1.2,'sawtooth',.25)
 };
@@ -703,7 +900,16 @@ addEventListener('pointerdown',()=>{if(AC&&AC.state==='suspended')AC.resume()});
 const sleepOv=document.getElementById('sleepOv'),hourNow=()=>(8+Math.floor(elapsed*2.2/60))%24;
 function insideShelter(){for(const g of builtObjects){if(g.userData.recipe==='shelter'&&Math.abs(player.x-g.position.x)<1.6&&Math.abs(player.z-g.position.z)<1.35)return true}return false}
 function nearOf(id,d){let b=null,bd=d;for(const g of builtObjects){if(g.userData.recipe!==id)continue;const dd=Math.hypot(g.position.x-player.x,g.position.z-player.z);if(dd<bd){bd=dd;b=g}}return b}
-function ctxAction(){if(nearOf('raft',4))return{label:'⛵ ZARPAR',fn:sail};if(insideShelter())return{label:'🛏️ DORMIR',fn:sleep};if(nearCrate())return{label:'📦 ABRIR CAJA',fn:openCrate};return null}
+function ctxAction(){
+  if(nearOf('raft',4))return{label:'⛵ ZARPAR',fn:sail};
+  if(nearOf('campfire',3.4)&&player.rawMeat>0)return{label:'🔥 ASAR 🥩',fn:cookMeat};
+  if(insideShelter()){
+    const hr=hourNow();
+    if(hr>=19||hr<6)return{label:'🛏️ DORMIR',fn:sleep};
+  }
+  if(nearCrate())return{label:'📦 ABRIR CAJA',fn:openCrate};
+  return null;
+}
 function sleep(){const hr=hourNow();if(!(hr>=19||hr<6)){say('Solo podés dormir de noche (desde las 19:00).');return}
 if(player.hunger<15||player.thirst<15){say('Tenés demasiada hambre o sed para dormir.');return}
 sleeping=true;sleepOv.style.opacity=1;sleepOv.style.pointerEvents='auto'}
@@ -889,6 +1095,55 @@ function updateTrees(dt){for(const r of resources){if(r.type!=='tree')continue;
 if(!r.active){r.t-=dt;if(r.t<=0){r.active=true;r.mesh.visible=true;r.grow=0;r.mesh.scale.setScalar(.2)}continue}
 if(r.grow!==undefined){r.grow=Math.min(1,r.grow+dt/20);r.mesh.scale.setScalar(.2+.8*r.grow);if(r.grow>=1)r.grow=undefined}
 if(r.shake>0){r.shake-=dt;r.mesh.rotation.z=r.shake>0?Math.sin(r.shake*60)*.05*(r.shake/.3):0}}}
+function updateAnimals(dt,now){
+  for(const an of animals){
+    if(!an.alive){
+      an.respawnT-=dt;
+      if(an.respawnT<=0){
+        const a=rnd()*Math.PI*2;
+        const rad=an.kind==='crab'?(42+rnd()*12):(8+rnd()*30);
+        an.x=Math.cos(a)*rad;an.z=Math.sin(a)*rad;
+        an.hp=an.kind==='crab'?1:2;an.alive=true;an.mesh.visible=true;
+      }
+      continue;
+    }
+    if(an.attackCd>0)an.attackCd-=dt;
+    const dxP=player.x-an.x,dzP=player.z-an.z,distP=Math.hypot(dxP,dzP);
+    let spd=an.kind==='crab'?1.15:1.55;
+    if(distP<4.2&&distP>.01){
+      if(an.kind==='crab'){
+        an.yaw=Math.atan2(dxP,dzP);
+        spd=1.9;
+        if(distP<1.25&&an.attackCd<=0&&!sleeping){
+          an.attackCd=1.8;
+          player.health=Math.max(0,player.health-6);
+          SFX.hit();
+          say('¡Un cangrejo te mordió! (-6 salud)');
+        }
+      }else{
+        an.yaw=Math.atan2(-dxP,-dzP);
+        spd=2.4;
+      }
+    }else{
+      an.aiT-=dt;
+      if(an.aiT<=0){an.aiT=1.5+rnd()*2.5;an.yaw+=((rnd()-.5)*2.2)}
+    }
+    let nx=an.x+Math.sin(an.yaw)*spd*dt;
+    let nz=an.z+Math.cos(an.yaw)*spd*dt;
+    const maxR=an.kind==='crab'?R+.3:41;
+    const rNow=Math.hypot(nx,nz);
+    if(rNow>maxR){nx=nx*maxR/rNow;nz=nz*maxR/rNow;an.yaw+=Math.PI*.7}
+    an.x=nx;an.z=nz;
+    an.mesh.position.set(an.x,Math.abs(Math.sin(now*.01))*.03,an.z);
+    an.mesh.rotation.y=an.yaw;
+  }
+}
+function updateCrosshair(){
+  const ch=document.getElementById('crosshair');
+  if(!ch)return;
+  const hasTarget=!!(nearestDroppedSpear()||nearestDroppedMeat()||nearest()||nearestFenceToRemove()||nearCrate()||nearSpring());
+  ch.classList.toggle('target',hasTarget);
+}
 function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-last)/1000);last=now;let mag=0;if(running&&!paused){
 elapsed+=dt*(sleeping?25:1);saveClock+=dt;if(saveClock>=8){saveClock=0;saveGame()}const forward=-(joy.y||((keys.w||keys.arrowup)?1:0)-((keys.s||keys.arrowdown)?1:0));const side=joy.x||((keys.d||keys.arrowright)?1:0)-((keys.a||keys.arrowleft)?1:0);
 const speed=4.2;const fx=-Math.sin(player.yaw),fz=-Math.cos(player.yaw),rx=Math.cos(player.yaw),rz=-Math.sin(player.yaw);
@@ -901,7 +1156,13 @@ if(mag>.4&&player.onGround&&!sleeping){stepT+=dt*Math.min(1,mag/speed);if(stepT>
 player.vy-=14*dt;camera.position.y+=player.vy*dt;if(camera.position.y<1.7){camera.position.y=1.7;player.vy=0;player.onGround=true}
 camera.position.x=player.x;camera.position.z=player.z;camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
 updateFenceGhost();
-const dk=sleeping?10:1;player.hunger=Math.max(0,player.hunger-dt*.11*dk);player.thirst=Math.max(0,player.thirst-dt*.17*dk);if(sleeping){if(player.hunger===0||player.thirst===0)wake('Te despertaste: tenías demasiada hambre o sed.');else player.health=Math.min(100,player.health+dt*4.5)}else if(player.hunger===0||player.thirst===0)player.health=Math.max(0,player.health-dt*.55);
+const dk=sleeping?10:1;player.hunger=Math.max(0,player.hunger-dt*.11*dk);player.thirst=Math.max(0,player.thirst-dt*.17*dk);
+const nearFire=!!nearOf('campfire',4.5);
+const coldRisk=!nearFire&&!insideShelter()&&(rainK>.4||dayLight<.15);
+if(sleeping){if(player.hunger===0||player.thirst===0)wake('Te despertaste: tenías demasiada hambre o sed.');else player.health=Math.min(100,player.health+dt*4.5)}
+else if(player.hunger===0||player.thirst===0)player.health=Math.max(0,player.health-dt*.55);
+else if(coldRisk)player.health=Math.max(0,player.health-dt*.18);
+else if(nearFire)player.health=Math.min(100,player.health+dt*.12);
 if(player.health<=0){dead=true;running=false;SFX.dead();try{localStorage.removeItem(SAVE_KEY)}catch(e){}document.getElementById('over').style.display='flex'}
 const minutes=Math.floor(elapsed*2.2),totalHours=8+Math.floor(minutes/60),hour=totalHours%24,min=minutes%60,day=Math.floor(totalHours/24)+1;document.getElementById('day').textContent=`DÍA ${day} · ${String(hour).padStart(2,'0')}:${String(min).padStart(2,'0')}`;
 const sn=Math.sin((hour+min/60-6)/12*Math.PI),d=Math.max(0,Math.min(1,(sn+.2)/.6));dayLight=d;if(sleeping&&hour>=7&&hour<19)wake('Amaneció. Dormiste bien.');
@@ -912,7 +1173,10 @@ sun.intensity=(.18+2.05*d)*wet;hemi.intensity=(.58+1.25*d)*wet;
 scene.background.setHSL(.56,.32-.22*rainK,(.11+.39*d)*(1-.25*rainK));scene.fog.color.copy(scene.background);scene.fog.near=65-40*rainK;scene.fog.far=185-95*rainK;
 const ca=ctxAction();if(ca){if(openBtn.textContent!==ca.label)openBtn.textContent=ca.label;openBtn.style.display='block'}else openBtn.style.display='none';rain.visible=rainK>.02&&!insideShelter();rain.material.opacity=.5*rainK;updateRain(dt);
 updateArrows(dt,now);
-updateTrees(dt);updateHud();
+updateAnimals(dt,now);
+updateTrees(dt);
+updateCrosshair();
+updateHud();
 }
 if(swingT>0){
   swingT=Math.max(0,swingT-dt);
