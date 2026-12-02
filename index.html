@@ -177,11 +177,13 @@ h1{font-size:34px;letter-spacing:5px;margin:0 0 4px}
   <div class="small" style="margin-top:12px">Recomendado: jugar en horizontal</div>
 </div></div>
 <script>
-window.__islaOk=false;
+window.__islaOk=false;window.__islaErr=false;
 function __islaShow(m){var e=document.getElementById('nameErr');if(e)e.textContent=m}
-window.addEventListener('error',function(ev){if(!window.__islaOk)__islaShow('Error: '+(ev.message||'no cargó el juego'))});
-window.addEventListener('unhandledrejection',function(ev){if(!window.__islaOk)__islaShow('Error: '+((ev.reason&&ev.reason.message)||'no cargó el juego'))});
-setTimeout(function(){if(!window.__islaOk)__islaShow('El juego no terminó de cargar. Hace falta internet y abrirlo desde tu link de GitHub (no como archivo suelto).')},6000);
+window.addEventListener('error',function(ev){if(!window.__islaOk){window.__islaErr=true;__islaShow('Error: '+(ev.message||'no cargó')+(ev.lineno?' (línea '+ev.lineno+')':''))}});
+window.addEventListener('unhandledrejection',function(ev){if(!window.__islaOk){window.__islaErr=true;__islaShow('Error: '+((ev.reason&&ev.reason.message)||'no cargó'))}});
+import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js').catch(function(e){window.__islaErr=true;__islaShow('No se pudo descargar Three.js ('+((e&&e.message)||e)+'). Probá con otra conexión (datos o WiFi).')});
+setTimeout(function(){if(!window.__islaOk&&!window.__islaErr)__islaShow('Cargando el juego… si no avanza, revisá tu conexión.')},5000);
+setTimeout(function(){if(!window.__islaOk&&!window.__islaErr)__islaShow('Sigue sin cargar: tu conexión no llega a jsdelivr.net o el archivo no se actualizó (probá recargar sin caché).')},20000);
 </script>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
@@ -1418,7 +1420,7 @@ document.getElementById('startBtn').onclick=handleCreateProfile;
 nameInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();handleCreateProfile()}});
 document.getElementById('exitBtn').onclick=()=>{saveGame();location.reload()};
 renderProfiles();
-window.__islaOk=true;
+window.__islaOk=true;try{__islaShow('')}catch(e){}
 
 const area=document.getElementById('stickArea'),knob=document.getElementById('stick');let joy={x:0,y:0},joyId=null;
 function setJoy(e){const r=area.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,len=Math.hypot(dx,dy),max=45,s=Math.min(1,max/(len||1));joy.x=dx*s/max;joy.y=dy*s/max;knob.style.transform=`translate3d(${(joy.x*45).toFixed(1)}px,${(joy.y*45).toFixed(1)}px,0)`}
@@ -1536,8 +1538,4 @@ const minutes=Math.floor(elapsed*2.2),totalHours=8+Math.floor(minutes/60),hour=t
 const clockText=`DÍA ${day} · ${String(hour).padStart(2,'0')}:${String(min).padStart(2,'0')}`;
 if(clockText!==lastClockText){lastClockText=clockText;dayEl.textContent=clockText}
 const sn=Math.sin((hour+min/60-6)/12*Math.PI),d=Math.max(0,Math.min(1,(sn+.2)/.6));dayLight=d;if(sleeping&&hour>=7&&hour<19)wake('Amaneció. Dormiste bien.');
-weatherT-=dt;if(weatherT<=0){raining=!raining;weatherT=raining?40+Math.random()*50:90+Math.random()*80;say(raining?'Empieza a llover. Podés beber agua de lluvia.':'Dejó de llover.')}
-rainK+=((raining?1:0)-rainK)*Math.min(1,dt*.8);const wet=1-.4*rainK;
-const nl=raining?'🌧️ Lluvia':(d>.05?'☀️ Despejado':'🌙 Noche despejada');if(nl!==wl){wl=nl;weatherEl.textContent=nl}
-sun.intensity=inCave?.04:(.18+2.05*d)*wet;hemi.intensity=inCave?.4:(.58+1.25*d)*wet;
-scene.background.setHSL(.56,.32-.22*rainK,(.11+.39*d)*(1-.25*rainK));scene.fog.color.copy(scene.background);scene.fog.near=65-40*rainK;scene.fog.far=185-95*rainK;if(inCave){scene.background.setHSL(.6,.2,.02);scen
+weatherT-=dt;if(weatherT<=0){raining=!raining;weatherT=raining?40+Math.random()*50:90+Math.random()*80;say(raining?'Empieza a llover. Podés beber agua de lluvia
