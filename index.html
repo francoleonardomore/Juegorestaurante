@@ -154,50 +154,32 @@ const handGroup=new THREE.Group();
 handGroup.position.set(.32,-.28,-.48);
 camera.add(handGroup);
 
-// Hacha: palo (eje Y local) unido directo a la abrazadera y a la hoja
+// El mango va de z = +0.06 (mano) a z = -0.34 (punta) y en la punta se monta directamente la cabeza
 const axeMesh=new THREE.Group();
-const axeBody=new THREE.Group();
-axeBody.position.set(0,-.14,.02);
-axeBody.rotation.set(.44,0,-.18);
+const axeHandle=new THREE.Mesh(new THREE.CylinderGeometry(.016,.02,.42,8),trunkMat);
+axeHandle.rotation.x=Math.PI/2;
+axeHandle.position.set(0,-.02,-.14);
+const axeTip=new THREE.Group();
+axeTip.position.set(0,-.02,-.33);
+const axeBlade=new THREE.Mesh(new THREE.BoxGeometry(.032,.12,.14),rockMat);
+axeBlade.position.set(0,.02,-.055);
+axeTip.add(axeBlade);
+axeMesh.add(axeHandle,axeTip);
 
-const axeHandle=new THREE.Mesh(new THREE.CylinderGeometry(.016,.022,.48,10),trunkMat);
-axeHandle.position.set(0,.24,0);
-
-const axeCollar=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.042,10),mat(0x4b3624,.85));
-axeCollar.position.set(0,.44,0);
-
-const axeHead=new THREE.Mesh(new THREE.BoxGeometry(.034,.11,.15),rockMat);
-axeHead.position.set(0,.445,-.072);
-axeHead.rotation.x=-.14;
-
-axeBody.add(axeHandle,axeCollar,axeHead);
-axeMesh.add(axeBody);
-
-// Pico: palo (eje Y local) unido directo al bloque central y a las puntas delanteras/traseras
 const pickMesh=new THREE.Group();
-const pickBody=new THREE.Group();
-pickBody.position.set(0,-.15,.02);
-pickBody.rotation.set(.46,0,-.14);
-
-const pickHandle=new THREE.Mesh(new THREE.CylinderGeometry(.015,.02,.5,10),trunkMat);
-pickHandle.position.set(0,.25,0);
-
-const pickHead=new THREE.Group();
-pickHead.position.set(0,.465,0);
-
-const pickHub=new THREE.Mesh(new THREE.BoxGeometry(.044,.048,.048),mat(0x4b3624,.85));
-
-const pickFront=new THREE.Mesh(new THREE.ConeGeometry(.024,.2,8),rockMat);
-pickFront.rotation.x=-Math.PI/2;
-pickFront.position.set(0,0,-.12);
-
-const pickBack=new THREE.Mesh(new THREE.ConeGeometry(.025,.16,5),rockMat);
-pickBack.rotation.x=Math.PI/2;
-pickBack.position.set(0,0,.095);
-
-pickHead.add(pickHub,pickFront,pickBack);
-pickBody.add(pickHandle,pickHead);
-pickMesh.add(pickBody);
+const pickHandle=new THREE.Mesh(new THREE.CylinderGeometry(.015,.019,.44,8),trunkMat);
+pickHandle.rotation.x=Math.PI/2;
+pickHandle.position.set(0,-.02,-.14);
+const pickTip=new THREE.Group();
+pickTip.position.set(0,-.02,-.35);
+const pickLeft=new THREE.Mesh(new THREE.ConeGeometry(.024,.17,6),rockMat);
+pickLeft.rotation.z=Math.PI/2;
+pickLeft.position.set(-.085,0,0);
+const pickRight=new THREE.Mesh(new THREE.ConeGeometry(.024,.17,6),rockMat);
+pickRight.rotation.z=-Math.PI/2;
+pickRight.position.set(.085,0,0);
+pickTip.add(pickLeft,pickRight);
+pickMesh.add(pickHandle,pickTip);
 
 const bowMesh=new THREE.Group();
 const bowLimb=new THREE.Mesh(new THREE.TorusGeometry(.24,.018,8,20,Math.PI*1.15),wood);
