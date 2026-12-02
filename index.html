@@ -154,131 +154,76 @@ const handGroup=new THREE.Group();
 handGroup.position.set(.32,-.28,-.48);
 camera.add(handGroup);
 
-// Hacha bien formada: mango inclinado hacia adelante-arriba, abrazadera y cabeza encajada
+// Hacha: palo (eje Y local) unido directo a la abrazadera y a la hoja
 const axeMesh=new THREE.Group();
-const axeHandle=new THREE.Mesh(new THREE.CylinderGeometry(.016,.021,.48,10),trunkMat);
-axeHandle.position.set(0,-.04,-.12);
-axeHandle.rotation.x=Math.PI/2.45;
-axeHandle.rotation.z=-.18;
+const axeBody=new THREE.Group();
+axeBody.position.set(0,-.14,.02);
+axeBody.rotation.set(.44,0,-.18);
 
-const axeCollar=new THREE.Mesh(new THREE.CylinderGeometry(.023,.023,.042,10),mat(0x4b3624,.85));
-axeCollar.position.set(-.016,.012,-.28);
-axeCollar.rotation.x=Math.PI/2.45;
-axeCollar.rotation.z=-.18;
+const axeHandle=new THREE.Mesh(new THREE.CylinderGeometry(.016,.022,.48,10),trunkMat);
+axeHandle.position.set(0,.24,0);
 
-const axeBladeShape=new THREE.Shape();
-axeBladeShape.moveTo(0,-.026);
-axeBladeShape.lineTo(.095,-.055);
-axeBladeShape.quadraticCurveTo(.13,0,.095,.055);
-axeBladeShape.lineTo(0,.026);
-axeBladeShape.closePath();
+const axeCollar=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.042,10),mat(0x4b3624,.85));
+axeCollar.position.set(0,.44,0);
 
-const axeBladeGeo=new THREE.ExtrudeGeometry(axeBladeShape,{
-  depth:.016,
-  bevelEnabled:true,
-  bevelThickness:.004,
-  bevelSize:.004,
-  bevelSegments:2
-});
-axeBladeGeo.translate(0,0,-.008);
-const axeHead=new THREE.Mesh(axeBladeGeo,rockMat);
-axeHead.position.set(-.018,.014,-.285);
-axeHead.rotation.y=Math.PI/2;
-axeHead.rotation.x=-.35;
-axeMesh.add(axeHandle,axeCollar,axeHead);
+const axeHead=new THREE.Mesh(new THREE.BoxGeometry(.034,.11,.15),rockMat);
+axeHead.position.set(0,.445,-.072);
+axeHead.rotation.x=-.14;
 
-// Pico con mango, casquillo y cabeza de doble punta (púa y escoplo)
+axeBody.add(axeHandle,axeCollar,axeHead);
+axeMesh.add(axeBody);
+
+// Pico: palo (eje Y local) unido directo al bloque central y a las puntas delanteras/traseras
 const pickMesh=new THREE.Group();
-const pickHandle=new THREE.Mesh(new THREE.CylinderGeometry(.018,.024,.58,10),trunkMat);
-pickHandle.position.set(0,-.08,-.14);
-pickHandle.rotation.x=Math.PI/2.8;
-pickHandle.rotation.z=-.18;
+const pickBody=new THREE.Group();
+pickBody.position.set(0,-.15,.02);
+pickBody.rotation.set(.46,0,-.14);
 
-const pickCenter=new THREE.Mesh(new THREE.BoxGeometry(.055,.065,.065),mat(0x4b3624,.85));
-pickCenter.position.set(-.01,.045,-.33);
-pickCenter.rotation.z=-.18;
+const pickHandle=new THREE.Mesh(new THREE.CylinderGeometry(.015,.02,.5,10),trunkMat);
+pickHandle.position.set(0,.25,0);
 
-const pickSpikeGeo=new THREE.ConeGeometry(.032,.24,8);
-const pickSpike=new THREE.Mesh(pickSpikeGeo,rockMat);
-pickSpike.position.set(-.01,.035,-.45);
-pickSpike.rotation.x=-Math.PI/2.15;
-pickSpike.rotation.z=-.18;
+const pickHead=new THREE.Group();
+pickHead.position.set(0,.465,0);
 
-const pickChiselGeo=new THREE.ConeGeometry(.032,.21,4);
-pickChiselGeo.scale(1.3,.7,1);
-const pickChisel=new THREE.Mesh(pickChiselGeo,rockMat);
-pickChisel.position.set(-.01,.055,-.21);
-pickChisel.rotation.x=Math.PI/2.15;
-pickChisel.rotation.z=-.18;
+const pickHub=new THREE.Mesh(new THREE.BoxGeometry(.044,.048,.048),mat(0x4b3624,.85));
 
-pickMesh.add(pickHandle,pickCenter,pickSpike,pickChisel);
+const pickFront=new THREE.Mesh(new THREE.ConeGeometry(.024,.2,8),rockMat);
+pickFront.rotation.x=-Math.PI/2;
+pickFront.position.set(0,0,-.12);
 
-// Arco con cuerpo, cuerda dinámica y flecha encajada animada
+const pickBack=new THREE.Mesh(new THREE.ConeGeometry(.025,.16,5),rockMat);
+pickBack.rotation.x=Math.PI/2;
+pickBack.position.set(0,0,.095);
+
+pickHead.add(pickHub,pickFront,pickBack);
+pickBody.add(pickHandle,pickHead);
+pickMesh.add(pickBody);
+
 const bowMesh=new THREE.Group();
-const bowLimb=new THREE.Mesh(new THREE.TorusGeometry(.25,.017,10,24,Math.PI*1.15),wood);
+const bowLimb=new THREE.Mesh(new THREE.TorusGeometry(.24,.018,8,20,Math.PI*1.15),wood);
 bowLimb.rotation.y=Math.PI/2;
-bowLimb.rotation.z=-Math.PI*.575;
-
-const bowGrip=new THREE.Mesh(new THREE.CylinderGeometry(.021,.021,.08,8),mat(0x4b3624,.85));
-bowGrip.position.set(.015,0,0);
-
-// Cuerda con punto medio que se tensa hacia atrás
-const upperStringGeo=new THREE.BufferGeometry().setFromPoints([
-  new THREE.Vector3(.015,.225,-.075),
-  new THREE.Vector3(.015,0,-.075)
-]);
-const lowerStringGeo=new THREE.BufferGeometry().setFromPoints([
-  new THREE.Vector3(.015,0,-.075),
-  new THREE.Vector3(.015,-.225,-.075)
-]);
-const stringMat=new THREE.LineBasicMaterial({color:0xf0ece1});
-const upperString=new THREE.Line(upperStringGeo,stringMat);
-const lowerString=new THREE.Line(lowerStringGeo,stringMat);
-
-const nockedArrowGroup=new THREE.Group();
-const nockedArrow=new THREE.Mesh(new THREE.CylinderGeometry(.007,.007,.44,6),trunkMat);
+bowLimb.rotation.z=-Math.PI*.57;
+const bowString=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,.46,5),mat(0xeae6dc));
+bowString.position.set(.06,0,0);
+const nockedArrow=new THREE.Mesh(new THREE.CylinderGeometry(.007,.007,.42,6),trunkMat);
 nockedArrow.rotation.x=Math.PI/2;
-nockedArrow.position.set(0,0,-.04);
-const nockedTip=new THREE.Mesh(new THREE.ConeGeometry(.018,.055,5),rockMat);
+nockedArrow.position.set(.03,0,-.06);
+const nockedTip=new THREE.Mesh(new THREE.ConeGeometry(.018,.05,5),rockMat);
 nockedTip.rotation.x=-Math.PI/2;
-nockedTip.position.set(0,0,-.28);
-const nockedFletch=new THREE.Mesh(new THREE.BoxGeometry(.004,.035,.07),mat(0xe05a47,.8));
-nockedFletch.position.set(0,0,.15);
-nockedArrowGroup.add(nockedArrow,nockedTip,nockedFletch);
-
-bowMesh.add(bowLimb,bowGrip,upperString,lowerString,nockedArrowGroup);
+nockedTip.position.set(.03,0,-.29);
+bowMesh.add(bowLimb,bowString,nockedArrow,nockedTip);
 
 axeMesh.visible=pickMesh.visible=bowMesh.visible=false;
 handGroup.add(axeMesh,pickMesh,bowMesh);
-
 let swingT=0;
-let bowAnimT=0;
-const BOW_ANIM_DUR=.34;
 function triggerSwing(){swingT=.28}
-function triggerBowAnim(){bowAnimT=BOW_ANIM_DUR}
-
-function updateBowStringAndArrow(pull){
-  const notchZ=-.075+pull*.18;
-  const notchX=.015+pull*.03;
-  upperString.geometry.dispose();
-  lowerString.geometry.dispose();
-  upperString.geometry=new THREE.BufferGeometry().setFromPoints([
-    new THREE.Vector3(.015,.225,-.075),
-    new THREE.Vector3(notchX,0,notchZ)
-  ]);
-  lowerString.geometry=new THREE.BufferGeometry().setFromPoints([
-    new THREE.Vector3(notchX,0,notchZ),
-    new THREE.Vector3(.015,-.225,-.075)
-  ]);
-  nockedArrowGroup.position.set(notchX-.015,0,pull*.16);
-}
 
 // ---- Flechas disparadas ----
 const arrows=[];
 function shootArrow(){
   if(player.arrows<=0){say('No tenés flechas ➳. Fabricá en Construcción.');return}
   player.arrows--;
-  triggerBowAnim();
+  triggerSwing();
   const dir=new THREE.Vector3();
   camera.getWorldDirection(dir);
   const arrowGroup=new THREE.Group();
@@ -287,9 +232,7 @@ function shootArrow(){
   const tip=new THREE.Mesh(new THREE.ConeGeometry(.024,.07,5),rockMat);
   tip.rotation.x=-Math.PI/2;
   tip.position.z=-.3;
-  const fletch=new THREE.Mesh(new THREE.BoxGeometry(.005,.045,.09),mat(0xe05a47,.8));
-  fletch.position.z=.22;
-  arrowGroup.add(shaft,tip,fletch);
+  arrowGroup.add(shaft,tip);
   const startPos=camera.position.clone().addScaledVector(dir,.65);
   arrowGroup.position.copy(startPos);
   arrowGroup.lookAt(startPos.clone().add(dir));
@@ -396,7 +339,7 @@ function syncHandModel(){
   axeMesh.visible=player.equipped==='axe';
   pickMesh.visible=player.equipped==='pick';
   bowMesh.visible=player.equipped==='bow';
-  nockedArrowGroup.visible=player.bow&&player.arrows>0;
+  nockedArrow.visible=nockedTip.visible=player.bow&&player.arrows>0;
   const collectBtn=document.getElementById('collect');
   if(collectBtn)collectBtn.textContent=player.equipped==='bow'?'DISPARAR':'RECOGER';
 }
@@ -746,4 +689,61 @@ function handleCreateProfile(){
   startGame(name);
 }
 
-document.getElementById('startBtn
+document.getElementById('startBtn').onclick=handleCreateProfile;
+nameInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();handleCreateProfile()}});
+document.getElementById('exitBtn').onclick=()=>{saveGame();location.reload()};
+renderProfiles();
+
+const area=document.getElementById('stickArea'),knob=document.getElementById('stick');let joy={x:0,y:0},joyId=null;
+function setJoy(e){const r=area.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,len=Math.hypot(dx,dy),max=45,s=Math.min(1,max/(len||1));joy.x=dx*s/max;joy.y=dy*s/max;knob.style.transform=`translate(${joy.x*45}px,${joy.y*45}px)`}
+area.addEventListener('pointerdown',e=>{joyId=e.pointerId;area.setPointerCapture(joyId);setJoy(e)});area.addEventListener('pointermove',e=>{if(e.pointerId===joyId)setJoy(e)});function resetJoy(){joyId=null;joy={x:0,y:0};knob.style.transform='translate(0,0)'}area.addEventListener('pointerup',resetJoy);area.addEventListener('pointercancel',resetJoy);
+let lookId=null,prev={x:0,y:0};renderer.domElement.addEventListener('pointerdown',e=>{lookId=e.pointerId;prev={x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(lookId)});renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId!==lookId)return;const dx=e.clientX-prev.x,dy=e.clientY-prev.y;player.yaw-=dx*.004;player.pitch=Math.max(-1.25,Math.min(1.25,player.pitch-dy*.003));prev={x:e.clientX,y:e.clientY}});renderer.domElement.addEventListener('pointerup',()=>lookId=null);renderer.domElement.addEventListener('pointercancel',()=>lookId=null);
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' '){e.preventDefault();document.getElementById('jump').click()}if(e.key.toLowerCase()==='e')collect();if(e.key.toLowerCase()==='q')cycleEquip()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function updateTrees(dt){for(const r of resources){if(r.type!=='tree')continue;
+if(!r.active){r.t-=dt;if(r.t<=0){r.active=true;r.mesh.visible=true;r.grow=0;r.mesh.scale.setScalar(.2)}continue}
+if(r.grow!==undefined){r.grow=Math.min(1,r.grow+dt/20);r.mesh.scale.setScalar(.2+.8*r.grow);if(r.grow>=1)r.grow=undefined}
+if(r.shake>0){r.shake-=dt;r.mesh.rotation.z=r.shake>0?Math.sin(r.shake*60)*.05*(r.shake/.3):0}}}
+function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-last)/1000);last=now;let mag=0;if(running&&!paused){
+elapsed+=dt*(sleeping?25:1);saveClock+=dt;if(saveClock>=8){saveClock=0;saveGame()}const forward=-(joy.y||((keys.w||keys.arrowup)?1:0)-((keys.s||keys.arrowdown)?1:0));const side=joy.x||((keys.d||keys.arrowright)?1:0)-((keys.a||keys.arrowleft)?1:0);
+const speed=4.2;const fx=-Math.sin(player.yaw),fz=-Math.cos(player.yaw),rx=Math.cos(player.yaw),rz=-Math.sin(player.yaw);
+let vx=(fx*forward+rx*side)*speed,vz=(fz*forward+rz*side)*speed;mag=Math.hypot(vx,vz);if(mag>speed){vx*=speed/mag;vz*=speed/mag}
+const mv=sleeping?0:1;let nx=player.x+vx*dt*mv,nz=player.z+vz*dt*mv;
+player.x=nx;player.z=nz;
+for(let it=0;it<3;it++){for(const o of obstacles){if(o.res&&!o.res.active)continue;const dx=player.x-o.x,dz=player.z-o.z,mn=o.r+.48,dd=Math.hypot(dx,dz);if(dd<mn){if(dd<.001){player.x+=mn;continue}player.x=o.x+dx/dd*mn;player.z=o.z+dz/dd*mn}}}
+const pr=Math.hypot(player.x,player.z);if(pr>R+.8){player.x*=(R+.8)/pr;player.z*=(R+.8)/pr}
+if(mag>.4&&player.onGround&&!sleeping){stepT+=dt*Math.min(1,mag/speed);if(stepT>.42){stepT=0;burst(Math.hypot(player.x,player.z)>42?350:900,.09,.16,'lowpass')}}else stepT=.3;
+player.vy-=14*dt;camera.position.y+=player.vy*dt;if(camera.position.y<1.7){camera.position.y=1.7;player.vy=0;player.onGround=true}
+camera.position.x=player.x;camera.position.z=player.z;camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
+const dk=sleeping?10:1;player.hunger=Math.max(0,player.hunger-dt*.11*dk);player.thirst=Math.max(0,player.thirst-dt*.17*dk);if(sleeping){if(player.hunger===0||player.thirst===0)wake('Te despertaste: tenías demasiada hambre o sed.');else player.health=Math.min(100,player.health+dt*4.5)}else if(player.hunger===0||player.thirst===0)player.health=Math.max(0,player.health-dt*.55);
+if(player.health<=0){dead=true;running=false;SFX.dead();try{localStorage.removeItem(SAVE_KEY)}catch(e){}document.getElementById('over').style.display='flex'}
+const minutes=Math.floor(elapsed*2.2),totalHours=8+Math.floor(minutes/60),hour=totalHours%24,min=minutes%60,day=Math.floor(totalHours/24)+1;document.getElementById('day').textContent=`DÍA ${day} · ${String(hour).padStart(2,'0')}:${String(min).padStart(2,'0')}`;
+const sn=Math.sin((hour+min/60-6)/12*Math.PI),d=Math.max(0,Math.min(1,(sn+.2)/.6));dayLight=d;if(sleeping&&hour>=7&&hour<19)wake('Amaneció. Dormiste bien.');
+weatherT-=dt;if(weatherT<=0){raining=!raining;weatherT=raining?40+Math.random()*50:70+Math.random()*80;say(raining?'Empieza a llover. Podés beber agua de lluvia.':'Dejó de llover.')}
+rainK+=((raining?1:0)-rainK)*Math.min(1,dt*.8);const wet=1-.4*rainK;
+const nl=raining?'🌧️ Lluvia':(d>.05?'☀️ Despejado':'🌙 Noche despejada');if(nl!==wl){wl=nl;document.getElementById('weather').textContent=nl}
+sun.intensity=(.18+2.05*d)*wet;hemi.intensity=(.58+1.25*d)*wet;
+scene.background.setHSL(.56,.32-.22*rainK,(.11+.39*d)*(1-.25*rainK));scene.fog.color.copy(scene.background);scene.fog.near=65-40*rainK;scene.fog.far=185-95*rainK;
+const ca=ctxAction();if(ca){if(openBtn.textContent!==ca.label)openBtn.textContent=ca.label;openBtn.style.display='block'}else openBtn.style.display='none';rain.visible=rainK>.02&&!insideShelter();rain.material.opacity=.5*rainK;updateRain(dt);
+updateArrows(dt);
+updateTrees(dt);updateHud();
+}
+if(swingT>0){
+  swingT=Math.max(0,swingT-dt);
+  const k=Math.sin((1-swingT/.28)*Math.PI);
+  handGroup.rotation.x=-k*.85;
+  handGroup.position.z=-.48-k*.14;
+}else{
+  const bob=(mag>.2&&player.onGround&&!sleeping)?Math.sin(now*.012)*.025:0;
+  handGroup.rotation.x=0;
+  handGroup.position.set(.32,-.28+bob,-.48);
+}
+if(messageTimer>0){messageTimer-=dt;if(messageTimer<=0)document.getElementById('message').style.opacity=0}
+updateAudio(now);if(mapPanel.style.display==='flex')drawMap();water.position.y=-.35+Math.sin(now*.0006)*.035;renderer.render(scene,camera)}
+requestAnimationFrame(animate);
+addEventListener('pagehide',saveGame);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame()});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
+updateHud();
+</script>
+
+</body>
+</html>
