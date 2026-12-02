@@ -44,7 +44,7 @@ canvas{display:block}#game{position:fixed;inset:0}
 #over,#win{display:none;z-index:11}
 #startCard,#overCard,#winCard{max-width:420px;width:100%;text-align:center;background:#102a31ed;border:1px solid #ffffff35;border-radius:22px;padding:24px;box-shadow:0 20px 60px #0008}
 h1{font-size:34px;letter-spacing:5px;margin:0 0 4px}#startCard p,#overCard p,#winCard p{color:#d3e3df;line-height:1.5;font-size:14px}
-#startBtn,#restart,#winGo,#winMenu{border:0;border-radius:14px;padding:14px 24px;background:#64c58f;color:#08251c;font-weight:900;font-size:16px;width:100%;margin-top:10px}
+#startBtn,#restart,#winGo,#winMenu{border:0;border-radius:14px;padding:14px 24px;background:#64c58f;color:#08251c;font-weight:900;font-size:16px;width:100%;margin-top:10px;cursor:pointer}
 .small{font-size:11px;color:#b9cfca}
 #openCrate{position:absolute;right:15px;bottom:195px;width:139px;height:44px;display:none;pointer-events:auto;font-size:12px}
 #cratePanel{position:fixed;z-index:8;inset:0;background:#031219b8;display:none;align-items:center;justify-content:center;padding:16px}
@@ -52,9 +52,8 @@ h1{font-size:34px;letter-spacing:5px;margin:0 0 4px}#startCard p,#overCard p,#wi
 #crateClose{float:right;background:transparent;color:white;border:0;font-size:22px}
 #startCard{max-height:94vh;overflow:auto}#startCard p{margin:6px 0}
 #profileList{margin:8px 0}#profileList .recipe{padding:8px 0}
-#newName{width:100%;margin-top:8px;padding:12px;border-radius:12px;border:1px solid #ffffff40;background:#0a2029;color:white;font-size:15px}
+#newName{width:100%;margin-top:8px;padding:12px;border-radius:12px;border:1px solid #ffffff40;background:#0a2029;color:white;font-size:15px;pointer-events:auto}
 
-/* Barra de botones superiores sin superposición */
 #topBar{position:fixed;right:10px;top:max(74px,calc(env(safe-area-inset-top) + 62px));display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:240px;pointer-events:auto;z-index:5}
 #topBar button{pointer-events:auto;background:#0a2029d9;border:1px solid #ffffff55;color:white;border-radius:10px;padding:7px 9px;font-size:11px;font-weight:700;cursor:pointer}
 #eqBtn{display:none}
@@ -63,7 +62,7 @@ h1{font-size:34px;letter-spacing:5px;margin:0 0 4px}#startCard p,#overCard p,#wi
 #mapCard{background:#102a31f5;border:1px solid #ffffff40;border-radius:18px;padding:12px;text-align:center;max-height:96vh;overflow:auto}
 #mapCard h2{margin:0 0 6px;font-size:16px}#mapCanvas{width:min(64vh,86vw);height:min(64vh,86vw);display:block;margin:auto}
 #mapClose{float:right;background:transparent;color:white;border:0;font-size:22px;line-height:1}
-#fsStart{border:1px solid #ffffff55;background:#234b46;color:white;border-radius:12px;padding:10px 16px;font-weight:800;font-size:13px;width:100%;margin-top:8px}
+#fsStart{border:1px solid #ffffff55;background:#234b46;color:white;border-radius:12px;padding:10px 16px;font-weight:800;font-size:13px;width:100%;margin-top:8px;cursor:pointer}
 @media (max-height:520px) and (orientation:landscape){
   #stats{transform:scale(.86);transform-origin:top left}
   #topBar{top:max(62px,calc(env(safe-area-inset-top) + 52px));max-width:340px}
@@ -126,8 +125,8 @@ h1{font-size:34px;letter-spacing:5px;margin:0 0 4px}#startCard p,#overCard p,#wi
   <div id="profileList"></div>
   <input id="newName" maxlength="14" placeholder="Nombre de tu perfil nuevo" autocomplete="off">
   <div id="nameErr" class="small" style="color:#ff9d93;min-height:14px;margin-top:4px"></div>
-  <button id="startBtn" style="margin-top:4px">CREAR PERFIL Y JUGAR</button>
-  <button id="fsStart" class="fsb">⛶ Pantalla completa</button>
+  <button id="startBtn" type="button" style="margin-top:4px">CREAR PERFIL Y JUGAR</button>
+  <button id="fsStart" type="button" class="fsb">⛶ Pantalla completa</button>
   <div class="small" style="margin-top:12px">Recomendado: jugar en horizontal</div>
 </div></div>
 <script type="importmap">
@@ -424,7 +423,7 @@ try{muted=localStorage.getItem('isla_mute')==='1'}catch(e){}
 function initAudio(){if(AC)return;try{
 AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=muted?0:.8;master.connect(AC.destination);
 noiseBuf=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-const loop=(type,freq,q)=>{const src=AC.createBufferSource();src.buffer=noiseBuf;src.loop=true;const f=AC.createBiquadFilter();f.type=type;f.frequency.value=freq;if(q)f.Q.value=q;const g=AC.createGain();g.gain.value=0;src.connect(f);f.connect(g);g.connect(master);src.start();return{g,f}};
+const loop=(type,freq,q)=>{const src=AC.createBufferSource();src.buffer=noiseBuf;src.loop=true;const f=AC.createBiquadFilter();f.type=type;f.frequency.value=freq;if(q)f.Q.value=q;const g=AC.createGain();g.gain.value=0;src.connect(f);f.connect(g);f.connect(master);src.start();return{g,f}};
 snd.sea=loop('lowpass',500);snd.wind=loop('bandpass',700,.6);snd.rain=loop('highpass',2500);
 const o=AC.createOscillator();o.frequency.value=4300;const og=AC.createGain();og.gain.value=0;const l=AC.createOscillator();l.frequency.value=9;const lg=AC.createGain();lg.gain.value=0;l.connect(lg);lg.connect(og.gain);o.connect(og);og.connect(master);o.start();l.start();snd.cr={og,lg};
 }catch(e){AC=null}}
@@ -515,34 +514,167 @@ function fsLabel(){document.querySelectorAll('.fsb').forEach(b=>b.textContent=is
 document.querySelectorAll('.fsb').forEach(b=>b.onclick=toggleFs);
 document.addEventListener('fullscreenchange',fsLabel);document.addEventListener('webkitfullscreenchange',fsLabel);
 
+// ---- Perfiles y guardado ----
 const PKEY='isla_profiles';
-const getProfiles=()=>{try{return JSON.parse(localStorage.getItem(PKEY))||[]}catch(e){return[]}};
-const setProfiles=a=>{try{localStorage.setItem(PKEY,JSON.stringify(a))}catch(e){}};
+function getProfiles(){
+  try{
+    const raw=localStorage.getItem(PKEY);
+    const arr=raw?JSON.parse(raw):[];
+    return Array.isArray(arr)?arr.filter(x=>typeof x==='string'&&x.trim()):[];
+  }catch(e){return[]}
+}
+function setProfiles(a){
+  try{localStorage.setItem(PKEY,JSON.stringify(a))}catch(e){}
+}
 const slot=n=>'isla_save_v3_'+n;
-try{const old=localStorage.getItem('isla_supervivencia_save_v3');if(old&&!getProfiles().length){localStorage.setItem(slot('Jugador'),old);setProfiles(['Jugador']);localStorage.removeItem('isla_supervivencia_save_v3')}}catch(e){}
+
+try{
+  const old=localStorage.getItem('isla_supervivencia_save_v3');
+  if(old&&!getProfiles().length){
+    localStorage.setItem(slot('Jugador'),old);
+    setProfiles(['Jugador']);
+    localStorage.removeItem('isla_supervivencia_save_v3');
+  }
+}catch(e){}
+
 function renderProfiles(){
-const h=document.getElementById('profileList'),ps=getProfiles();
-h.innerHTML=ps.map(n=>{let info='Partida nueva';try{const d=JSON.parse(localStorage.getItem(slot(n)));if(d&&d.player&&d.player.health>0)info='Día '+(Math.floor((8+Math.floor((d.elapsed||0)*2.2/60))/24)+1)+(d.won?' · 🏆 ¡Escapó!':' · partida guardada')}catch(e){}
-return `<div class="recipe"><div style="text-align:left"><b>👤 ${n}</b><br><span class="small">${info}</span></div><div style="display:flex;gap:6px"><button data-play="${n}">JUGAR</button><button data-del="${n}" style="background:#d9776f">🗑</button></div></div>`}).join('');
-h.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>startGame(b.dataset.play));
-h.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const n=b.dataset.del;if(confirm('¿Borrar el perfil '+n+' y su partida?')){try{localStorage.removeItem(slot(n))}catch(e){}setProfiles(getProfiles().filter(x=>x!==n));renderProfiles()}});
+  const h=document.getElementById('profileList');
+  if(!h)return;
+  const ps=getProfiles();
+  if(!ps.length){
+    h.innerHTML='<p class="small">No hay perfiles guardados todavía. Creá uno abajo.</p>';
+    return;
+  }
+  h.innerHTML=ps.map(n=>{
+    let info='Partida nueva';
+    try{
+      const raw=localStorage.getItem(slot(n));
+      if(raw){
+        const d=JSON.parse(raw);
+        if(d&&d.player&&d.player.health>0){
+          info='Día '+(Math.floor((8+Math.floor((d.elapsed||0)*2.2/60))/24)+1)+(d.won?' · 🏆 ¡Escapó!':' · partida guardada');
+        }
+      }
+    }catch(e){}
+    const safeAttr=n.replace(/"/g,'&quot;');
+    return `<div class="recipe"><div style="text-align:left"><b>👤 ${n}</b><br><span class="small">${info}</span></div><div style="display:flex;gap:6px"><button type="button" data-play="${safeAttr}">JUGAR</button><button type="button" data-del="${safeAttr}" style="background:#d9776f">🗑</button></div></div>`;
+  }).join('');
+  h.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>startGame(b.dataset.play));
+  h.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
+    const n=b.dataset.del;
+    if(confirm('¿Borrar el perfil '+n+' y su partida?')){
+      try{localStorage.removeItem(slot(n))}catch(e){}
+      setProfiles(getProfiles().filter(x=>x!==n));
+      renderProfiles();
+    }
+  });
 }
+
 function startGame(name){
-SAVE_KEY=slot(name);pname=name;initAudio();const sd=loadGame();
-if(sd)(sd.built||[]).forEach(b=>{if(recipes.some(r=>r.id===b.id)&&!TOOLS.includes(b.id)&&Number.isFinite(b.x)&&Number.isFinite(b.z))buildObject(b.id,b.x,b.z,b.store)});
-syncHandModel();updateHud();
-document.getElementById('start').style.display='none';running=true;last=performance.now();
-say(sd?'Hola de nuevo, '+name+'. ¡A seguir sobreviviendo!':'Explorá la isla, '+name+'. Con madera y piedra construí un hacha 🪓 para talar palmeras. Tu meta: construir una balsa y escapar.');
+  if(!name)return;
+  SAVE_KEY=slot(name);
+  pname=name;
+  initAudio();
+  const sd=loadGame();
+  if(sd&&Array.isArray(sd.built)){
+    sd.built.forEach(b=>{
+      if(b&&recipes.some(r=>r.id===b.id)&&!TOOLS.includes(b.id)&&Number.isFinite(b.x)&&Number.isFinite(b.z)){
+        buildObject(b.id,b.x,b.z,b.store);
+      }
+    });
+  }
+  syncHandModel();
+  updateHud();
+  document.getElementById('start').style.display='none';
+  running=true;
+  last=performance.now();
+  say(sd?'Hola de nuevo, '+name+'. ¡A seguir sobreviviendo!':'Explorá la isla, '+name+'. Con madera y piedra construí un hacha 🪓 para talar palmeras. Tu meta: construir una balsa y escapar.');
 }
-document.getElementById('startBtn').onclick=()=>{
-const err=document.getElementById('nameErr'),name=document.getElementById('newName').value.replace(/[^\p{L}\p{N} _-]/gu,'').trim().slice(0,14),ps=getProfiles();
-if(!name){err.textContent='Escribí un nombre para tu perfil.';return}
-if(ps.some(x=>x.toLowerCase()===name.toLowerCase())){err.textContent='Ese perfil ya existe. Tocá JUGAR en la lista.';return}
-setProfiles([...ps,name]);startGame(name);
-};
+
+function cleanProfileName(raw){
+  return String(raw||'')
+    .replace(/[<>"]/g,'')
+    .replace(/\s+/g,' ')
+    .trim()
+    .slice(0,14);
+}
+
+const nameInput=document.getElementById('newName');
+const nameErr=document.getElementById('nameErr');
+function handleCreateProfile(){
+  if(!nameInput||!nameErr)return;
+  nameErr.textContent='';
+  const name=cleanProfileName(nameInput.value);
+  if(!name){
+    nameErr.textContent='Escribí un nombre para tu perfil.';
+    return;
+  }
+  const ps=getProfiles();
+  if(ps.some(x=>x.toLowerCase()===name.toLowerCase())){
+    nameErr.textContent='Ese perfil ya existe. Tocá JUGAR en la lista.';
+    return;
+  }
+  const next=[...ps,name];
+  setProfiles(next);
+  renderProfiles();
+  nameInput.value='';
+  startGame(name);
+}
+
+document.getElementById('startBtn').onclick=handleCreateProfile;
+nameInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();handleCreateProfile()}});
 document.getElementById('exitBtn').onclick=()=>{saveGame();location.reload()};
 renderProfiles();
+
 const area=document.getElementById('stickArea'),knob=document.getElementById('stick');let joy={x:0,y:0},joyId=null;
 function setJoy(e){const r=area.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,len=Math.hypot(dx,dy),max=45,s=Math.min(1,max/(len||1));joy.x=dx*s/max;joy.y=dy*s/max;knob.style.transform=`translate(${joy.x*45}px,${joy.y*45}px)`}
 area.addEventListener('pointerdown',e=>{joyId=e.pointerId;area.setPointerCapture(joyId);setJoy(e)});area.addEventListener('pointermove',e=>{if(e.pointerId===joyId)setJoy(e)});function resetJoy(){joyId=null;joy={x:0,y:0};knob.style.transform='translate(0,0)'}area.addEventListener('pointerup',resetJoy);area.addEventListener('pointercancel',resetJoy);
-let lookId=null,prev={x:0,y:0};renderer.domElement.add
+let lookId=null,prev={x:0,y:0};renderer.domElement.addEventListener('pointerdown',e=>{lookId=e.pointerId;prev={x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(lookId)});renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId!==lookId)return;const dx=e.clientX-prev.x,dy=e.clientY-prev.y;player.yaw-=dx*.004;player.pitch=Math.max(-1.25,Math.min(1.25,player.pitch-dy*.003));prev={x:e.clientX,y:e.clientY}});renderer.domElement.addEventListener('pointerup',()=>lookId=null);renderer.domElement.addEventListener('pointercancel',()=>lookId=null);
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' '){e.preventDefault();document.getElementById('jump').click()}if(e.key.toLowerCase()==='e')collect();if(e.key.toLowerCase()==='q')cycleEquip()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function updateTrees(dt){for(const r of resources){if(r.type!=='tree')continue;
+if(!r.active){r.t-=dt;if(r.t<=0){r.active=true;r.mesh.visible=true;r.grow=0;r.mesh.scale.setScalar(.2)}continue}
+if(r.grow!==undefined){r.grow=Math.min(1,r.grow+dt/20);r.mesh.scale.setScalar(.2+.8*r.grow);if(r.grow>=1)r.grow=undefined}
+if(r.shake>0){r.shake-=dt;r.mesh.rotation.z=r.shake>0?Math.sin(r.shake*60)*.05*(r.shake/.3):0}}}
+function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-last)/1000);last=now;let mag=0;if(running&&!paused){
+elapsed+=dt*(sleeping?25:1);saveClock+=dt;if(saveClock>=8){saveClock=0;saveGame()}const forward=-(joy.y||((keys.w||keys.arrowup)?1:0)-((keys.s||keys.arrowdown)?1:0));const side=joy.x||((keys.d||keys.arrowright)?1:0)-((keys.a||keys.arrowleft)?1:0);
+const speed=4.2;const fx=-Math.sin(player.yaw),fz=-Math.cos(player.yaw),rx=Math.cos(player.yaw),rz=-Math.sin(player.yaw);
+let vx=(fx*forward+rx*side)*speed,vz=(fz*forward+rz*side)*speed;mag=Math.hypot(vx,vz);if(mag>speed){vx*=speed/mag;vz*=speed/mag}
+const mv=sleeping?0:1;let nx=player.x+vx*dt*mv,nz=player.z+vz*dt*mv;
+player.x=nx;player.z=nz;
+for(let it=0;it<3;it++){for(const o of obstacles){if(o.res&&!o.res.active)continue;const dx=player.x-o.x,dz=player.z-o.z,mn=o.r+.48,dd=Math.hypot(dx,dz);if(dd<mn){if(dd<.001){player.x+=mn;continue}player.x=o.x+dx/dd*mn;player.z=o.z+dz/dd*mn}}}
+const pr=Math.hypot(player.x,player.z);if(pr>R+.8){player.x*=(R+.8)/pr;player.z*=(R+.8)/pr}
+if(mag>.4&&player.onGround&&!sleeping){stepT+=dt*Math.min(1,mag/speed);if(stepT>.42){stepT=0;burst(Math.hypot(player.x,player.z)>42?350:900,.09,.16,'lowpass')}}else stepT=.3;
+player.vy-=14*dt;camera.position.y+=player.vy*dt;if(camera.position.y<1.7){camera.position.y=1.7;player.vy=0;player.onGround=true}
+camera.position.x=player.x;camera.position.z=player.z;camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
+const dk=sleeping?10:1;player.hunger=Math.max(0,player.hunger-dt*.11*dk);player.thirst=Math.max(0,player.thirst-dt*.17*dk);if(sleeping){if(player.hunger===0||player.thirst===0)wake('Te despertaste: tenías demasiada hambre o sed.');else player.health=Math.min(100,player.health+dt*4.5)}else if(player.hunger===0||player.thirst===0)player.health=Math.max(0,player.health-dt*.55);
+if(player.health<=0){dead=true;running=false;SFX.dead();try{localStorage.removeItem(SAVE_KEY)}catch(e){}document.getElementById('over').style.display='flex'}
+const minutes=Math.floor(elapsed*2.2),totalHours=8+Math.floor(minutes/60),hour=totalHours%24,min=minutes%60,day=Math.floor(totalHours/24)+1;document.getElementById('day').textContent=`DÍA ${day} · ${String(hour).padStart(2,'0')}:${String(min).padStart(2,'0')}`;
+const sn=Math.sin((hour+min/60-6)/12*Math.PI),d=Math.max(0,Math.min(1,(sn+.2)/.6));dayLight=d;if(sleeping&&hour>=7&&hour<19)wake('Amaneció. Dormiste bien.');
+weatherT-=dt;if(weatherT<=0){raining=!raining;weatherT=raining?40+Math.random()*50:70+Math.random()*80;say(raining?'Empieza a llover. Podés beber agua de lluvia.':'Dejó de llover.')}
+rainK+=((raining?1:0)-rainK)*Math.min(1,dt*.8);const wet=1-.4*rainK;
+const nl=raining?'🌧️ Lluvia':(d>.05?'☀️ Despejado':'🌙 Noche despejada');if(nl!==wl){wl=nl;document.getElementById('weather').textContent=nl}
+sun.intensity=(.18+2.05*d)*wet;hemi.intensity=(.58+1.25*d)*wet;
+scene.background.setHSL(.56,.32-.22*rainK,(.11+.39*d)*(1-.25*rainK));scene.fog.color.copy(scene.background);scene.fog.near=65-40*rainK;scene.fog.far=185-95*rainK;
+const ca=ctxAction();if(ca){if(openBtn.textContent!==ca.label)openBtn.textContent=ca.label;openBtn.style.display='block'}else openBtn.style.display='none';rain.visible=rainK>.02&&!insideShelter();rain.material.opacity=.5*rainK;updateRain(dt);
+updateTrees(dt);updateHud();
+}
+if(swingT>0){
+  swingT=Math.max(0,swingT-dt);
+  const k=Math.sin((1-swingT/.28)*Math.PI);
+  handGroup.rotation.x=-k*.85;
+  handGroup.position.z=-.48-k*.14;
+}else{
+  const bob=(mag>.2&&player.onGround&&!sleeping)?Math.sin(now*.012)*.025:0;
+  handGroup.rotation.x=0;
+  handGroup.position.set(.32,-.28+bob,-.48);
+}
+if(messageTimer>0){messageTimer-=dt;if(messageTimer<=0)document.getElementById('message').style.opacity=0}
+updateAudio(now);if(mapPanel.style.display==='flex')drawMap();water.position.y=-.35+Math.sin(now*.0006)*.035;renderer.render(scene,camera)}
+requestAnimationFrame(animate);
+addEventListener('pagehide',saveGame);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame()});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
+updateHud();
+</script>
+
+</body>
+</html>
