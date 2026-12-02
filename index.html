@@ -8,18 +8,18 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>ISLA — Supervivencia</title>
 <style>
-:root{--glass:rgba(7,20,25,.72);--line:rgba(255,255,255,.18);--white:#f4f8f5}
+:root{--glass:rgba(7,20,25,.76);--line:rgba(255,255,255,.2);--white:#f4f8f5}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#102b35;color:var(--white);font-family:system-ui,-apple-system,Segoe UI,sans-serif;touch-action:none}
 canvas{display:block}#game{position:fixed;inset:0}
-#hud{position:fixed;inset:0;pointer-events:none}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:2}
 .panel{background:var(--glass);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(8px);padding:10px 12px}
-#stats{position:absolute;top:max(10px,env(safe-area-inset-top));left:10px;width:178px;font-size:12px}
-.stat{display:grid;grid-template-columns:47px 1fr 27px;gap:6px;align-items:center;margin:5px 0}
+#stats{position:absolute;top:max(10px,env(safe-area-inset-top));left:10px;width:168px;font-size:12px}
+.stat{display:grid;grid-template-columns:46px 1fr 28px;gap:6px;align-items:center;margin:5px 0}
 .track{height:7px;background:#ffffff26;border-radius:10px;overflow:hidden}.fill{height:100%;width:100%;border-radius:10px;background:#63d49a}
-#topright{position:absolute;right:10px;top:max(10px,env(safe-area-inset-top));text-align:right;font-size:12px}
+#topright{position:absolute;right:10px;top:max(10px,env(safe-area-inset-top));text-align:right;font-size:12px;max-width:155px}
 #inventory,#bagToggle{position:absolute;left:50%;transform:translateX(-50%);top:max(10px,env(safe-area-inset-top));pointer-events:auto;z-index:6}
 #inventory{font-size:12px;min-width:150px;max-width:220px}
-#bagToggle{background:#0a2029e8;border:1px solid #ffffff66;color:white;border-radius:12px;padding:11px 14px;font-weight:800;font-size:12px}
+#bagToggle{background:#0a2029e8;border:1px solid #ffffff66;color:white;border-radius:12px;padding:10px 12px;font-weight:800;font-size:11px;white-space:nowrap}
 #inventory.hidden{display:none}
 #inventoryHead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
 #bagClose{background:transparent;color:white;border:0;font-size:18px;padding:0 4px}
@@ -40,8 +40,8 @@ canvas{display:block}#game{position:fixed;inset:0}
 .action{width:64px;height:56px;border-radius:15px;border:1px solid #ffffff55;background:#0a2029c9;color:white;font-weight:700;font-size:11px;touch-action:manipulation}
 .action:active{background:#34785f}
 #lookHint{position:absolute;right:16px;bottom:158px;font-size:10px;color:#fff9;text-align:right}
-#start,#over,#win{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(#061820bb,#061820e8);z-index:5;padding:20px}
-#over,#win{display:none;z-index:7}
+#start,#over,#win{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(#061820bb,#061820e8);z-index:10;padding:20px}
+#over,#win{display:none;z-index:11}
 #startCard,#overCard,#winCard{max-width:420px;width:100%;text-align:center;background:#102a31ed;border:1px solid #ffffff35;border-radius:22px;padding:24px;box-shadow:0 20px 60px #0008}
 h1{font-size:34px;letter-spacing:5px;margin:0 0 4px}#startCard p,#overCard p,#winCard p{color:#d3e3df;line-height:1.5;font-size:14px}
 #startBtn,#restart,#winGo,#winMenu{border:0;border-radius:14px;padding:14px 24px;background:#64c58f;color:#08251c;font-weight:900;font-size:16px;width:100%;margin-top:10px}
@@ -53,19 +53,27 @@ h1{font-size:34px;letter-spacing:5px;margin:0 0 4px}#startCard p,#overCard p,#wi
 #startCard{max-height:94vh;overflow:auto}#startCard p{margin:6px 0}
 #profileList{margin:8px 0}#profileList .recipe{padding:8px 0}
 #newName{width:100%;margin-top:8px;padding:12px;border-radius:12px;border:1px solid #ffffff40;background:#0a2029;color:white;font-size:15px}
-#exitBtn{position:absolute;right:10px;top:122px;pointer-events:auto;background:#0a2029c9;border:1px solid #ffffff55;color:white;border-radius:10px;padding:8px 10px;font-size:11px}
-#eqBtn{position:absolute;right:10px;top:164px;pointer-events:auto;background:#0a2029c9;border:1px solid #ffffff55;color:white;border-radius:10px;padding:8px 10px;font-size:11px;font-weight:700;display:none}
-#mapBtn{position:absolute;right:58px;top:80px;pointer-events:auto;background:#0a2029c9;border:1px solid #ffffff55;color:white;border-radius:10px;padding:8px 10px;font-size:12px}
+
+/* Barra de botones superiores sin superposición */
+#topBar{position:fixed;right:10px;top:max(74px,calc(env(safe-area-inset-top) + 62px));display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:240px;pointer-events:auto;z-index:5}
+#topBar button{pointer-events:auto;background:#0a2029d9;border:1px solid #ffffff55;color:white;border-radius:10px;padding:7px 9px;font-size:11px;font-weight:700;cursor:pointer}
+#eqBtn{display:none}
+
 #mapPanel{position:fixed;z-index:8;inset:0;background:#031219b8;display:none;align-items:center;justify-content:center;padding:10px}
 #mapCard{background:#102a31f5;border:1px solid #ffffff40;border-radius:18px;padding:12px;text-align:center;max-height:96vh;overflow:auto}
 #mapCard h2{margin:0 0 6px;font-size:16px}#mapCanvas{width:min(64vh,86vw);height:min(64vh,86vw);display:block;margin:auto}
 #mapClose{float:right;background:transparent;color:white;border:0;font-size:22px;line-height:1}
-#sndBtn{position:absolute;right:140px;top:80px;pointer-events:auto;background:#0a2029c9;border:1px solid #ffffff55;color:white;border-radius:10px;padding:8px 10px;font-size:12px}
-#pause{position:absolute;right:10px;top:80px;pointer-events:auto;background:#0a2029c9;border:1px solid #ffffff55;color:white;border-radius:10px;padding:8px 12px}
-#fsBtn{position:absolute;right:190px;top:80px;pointer-events:auto;background:#0a2029c9;border:1px solid #ffffff55;color:white;border-radius:10px;padding:8px 10px;font-size:12px}
 #fsStart{border:1px solid #ffffff55;background:#234b46;color:white;border-radius:12px;padding:10px 16px;font-weight:800;font-size:13px;width:100%;margin-top:8px}
-@media (max-height:520px) and (orientation:landscape){#stats{transform:scale(.86);transform-origin:top left}#stickArea{width:118px;height:118px;left:14px;bottom:14px}#stick{left:33px;top:33px;width:50px;height:50px}.actions{right:12px;bottom:14px}.action{width:60px;height:52px}#lookHint{bottom:140px}#openCrate{bottom:182px}}
-@media (orientation:portrait){#rotate{display:block}}#rotate{display:none;position:fixed;inset:0;background:#071a21eF;z-index:4;text-align:center;padding:30vh 20px 0;font-weight:700}
+@media (max-height:520px) and (orientation:landscape){
+  #stats{transform:scale(.86);transform-origin:top left}
+  #topBar{top:max(62px,calc(env(safe-area-inset-top) + 52px));max-width:340px}
+  #stickArea{width:118px;height:118px;left:14px;bottom:14px}
+  #stick{left:33px;top:33px;width:50px;height:50px}
+  .actions{right:12px;bottom:14px}
+  .action{width:60px;height:52px}
+  #lookHint{bottom:140px}
+  #openCrate{bottom:182px}
+}
 </style>
 </head>
 <body>
@@ -95,20 +103,21 @@ h1{font-size:34px;letter-spacing:5px;margin:0 0 4px}#startCard p,#overCard p,#wi
       <button class="action" id="jump">SALTAR</button>
     </div>
     <button class="action" id="openCrate">📦 ABRIR CAJA</button>
-    <button id="pause">Ⅱ</button>
-    <button id="exitBtn">💾 Salir</button>
-    <button id="eqBtn">🖐️ Mano</button>
-    <button id="mapBtn">🗺️ Mapa</button>
-    <button id="sndBtn">🔊</button>
-    <button id="fsBtn" class="fsb">⛶ Pantalla completa</button>
+    <div id="topBar">
+      <button id="fsBtn" class="fsb">⛶ Pantalla</button>
+      <button id="sndBtn">🔊</button>
+      <button id="mapBtn">🗺️ Mapa</button>
+      <button id="pause">Ⅱ</button>
+      <button id="exitBtn">💾 Salir</button>
+      <button id="eqBtn">🖐️ Mano</button>
+    </div>
   </div>
 </div>
-<div id="rotate">↻<br>Para jugar mejor, girá el celular en horizontal</div>
 <div id="craftPanel"><div id="craftCard"><button id="craftClose">×</button><h2>Construcción</h2><p class="small">Usá los recursos de tu mochila para fabricar objetos en la isla.</p><div id="recipes"></div></div></div>
 <div id="cratePanel"><div id="crateCard"><button id="crateClose">×</button><h2>📦 Caja de suministros</h2><p class="small">Guardá o sacá tus recursos.</p><div id="crateRows"></div></div></div>
 <div id="mapPanel"><div id="mapCard"><button id="mapClose">×</button><h2>🗺️ Mapa de la isla</h2><canvas id="mapCanvas" width="360" height="360"></canvas><div id="mapInfo" class="small" style="margin-top:6px"></div></div></div>
 <div id="win"><div id="winCard"><h1 style="font-size:26px;letter-spacing:2px">🏆 ¡ESCAPASTE!</h1><p id="winText"></p><button id="winGo">SEGUIR EXPLORANDO</button><button id="winMenu" style="background:#3b6f7f;color:white">VOLVER AL MENÚ</button></div></div>
-<div id="sleepOv" style="position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 1.2s;z-index:6;display:flex;align-items:center;justify-content:center;color:#cfe3ff;font-weight:700;flex-direction:column;gap:6px"><div style="font-size:42px">💤</div><div>Durmiendo… tocá para despertar</div></div>
+<div id="sleepOv" style="position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 1.2s;z-index:9;display:flex;align-items:center;justify-content:center;color:#cfe3ff;font-weight:700;flex-direction:column;gap:6px"><div style="font-size:42px">💤</div><div>Durmiendo… tocá para despertar</div></div>
 <div id="over"><div id="overCard"><h1 style="font-size:24px;letter-spacing:2px">TE QUEDASTE SIN FUERZAS</h1><p>La isla fue demasiado dura esta vez. Volvé a intentarlo.</p><button id="restart">REINTENTAR</button></div></div>
 <div id="start"><div id="startCard">
   <div class="small">PROTOTIPO JUGABLE · ANDROID</div><h1>ISLA</h1><div style="letter-spacing:4px;color:#9ddbb8;font-size:12px">SUPERVIVENCIA</div>
@@ -130,7 +139,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 let seed=20261201;const rnd=()=>{let t=seed+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
 const R=55;
 const mount=document.getElementById('game');
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x8dcbd4);scene.fog=new THREE.Fog(0x9acbd0,60,170);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x8dcbd4);scene.fog=new THREE.Fog(0x9acbd0,65,185);
 const camera=new THREE.PerspectiveCamera(74,innerWidth/innerHeight,.05,400);
 camera.position.set(0,1.7,5);
 scene.add(camera);
@@ -139,7 +148,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWid
 const hemi=new THREE.HemisphereLight(0xc8efff,0x5a4930,1.8);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffedc4,2.2);sun.position.set(-25,38,18);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
 const mat=(color,roughness=1)=>new THREE.MeshStandardMaterial({color,roughness});
-const sand=mat(0xd9c18b),grass=mat(0x527d42),darkGrass=mat(0x315d38),wood=mat(0x79502e),leaf=mat(0x286443),rockMat=mat(0x8e938f,.7),trunkMat=mat(0x765033,.85),coconutMat=mat(0x6b4328);
+const sand=mat(0xd9c18b),grass=mat(0x527d42),wood=mat(0x79502e),rockMat=mat(0x939894,.65),trunkMat=mat(0x7a5335,.82),coconutMat=mat(0x6b4328);
 
 // ---- Herramientas y armas en mano (vista en primera persona) ----
 const handGroup=new THREE.Group();
@@ -254,7 +263,6 @@ for(let i=0;i<9;i++){const a=i/9*Math.PI*2;const m=new THREE.Mesh(new THREE.Cone
 const player={x:0,z:5,yaw:0,pitch:0,vy:0,onGround:true,health:100,hunger:100,thirst:100,wood:0,stone:0,coconut:0,water:0,canteen:0,axe:0,pick:0,bow:0,arrows:0,equipped:'none'};
 camera.position.set(player.x,1.7,player.z);
 
-const SLOTS=['none','axe','pick','bow'];
 const EQ_LABELS={none:'🖐️ Mano',axe:'🪓 Hacha',pick:'⛏️ Pico',bow:'🏹 Arco'};
 function ownedSlots(){
   const s=['none'];
@@ -275,7 +283,7 @@ function updateEquipBtn(){
   const btn=document.getElementById('eqBtn');
   if(!btn)return;
   const slots=ownedSlots();
-  btn.style.display=slots.length>1?'block':'none';
+  btn.style.display=slots.length>1?'inline-block':'none';
   btn.textContent=EQ_LABELS[player.equipped]||'🖐️ Mano';
 }
 function cycleEquip(){
@@ -420,8 +428,8 @@ const loop=(type,freq,q)=>{const src=AC.createBufferSource();src.buffer=noiseBuf
 snd.sea=loop('lowpass',500);snd.wind=loop('bandpass',700,.6);snd.rain=loop('highpass',2500);
 const o=AC.createOscillator();o.frequency.value=4300;const og=AC.createGain();og.gain.value=0;const l=AC.createOscillator();l.frequency.value=9;const lg=AC.createGain();lg.gain.value=0;l.connect(lg);lg.connect(og.gain);o.connect(og);og.connect(master);o.start();l.start();snd.cr={og,lg};
 }catch(e){AC=null}}
-function tone(f1,f2,dur,type='sine',vol=.2,delay=0){if(!AC||muted)return;const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f2),t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.02)}
-function burst(freq,dur,vol=.2,type='bandpass',delay=0){if(!AC||muted)return;const t=AC.currentTime+delay,src=AC.createBufferSource();src.buffer=noiseBuf;const f=AC.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=.8;const g=AC.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);src.connect(f);f.connect(g);g.connect(master);src.start(t,Math.random(),dur+.05);src.stop(t+dur+.05)}
+function tone(f1,f2,dur,type='sine',vol=.2,delay=0){if(!AC||muted)return;const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;f1=Math.max(20,f1);f2=Math.max(20,f2);o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.02)}
+function burst(freq,dur,vol=.2,type='bandpass',delay=0){if(!AC||muted)return;const t=AC.currentTime+delay,src=AC.createBufferSource();src.buffer=noiseBuf;const f=AC.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=.8;const g=AC.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);src.connect(f);f.connect(g);f.connect(master);src.start(t,Math.random(),dur+.05);src.stop(t+dur+.05)}
 const SFX={
 collect:()=>tone(520,900,.12,'triangle',.25),
 chop:()=>{burst(700,.08,.35);tone(180,90,.08,'square',.15)},
@@ -503,7 +511,7 @@ async function toggleFs(){
   }
  }catch(e){say('No se pudo activar pantalla completa.')}
 }
-function fsLabel(){document.querySelectorAll('.fsb').forEach(b=>b.textContent=isFs()?'⛶ Salir de pantalla completa':'⛶ Pantalla completa')}
+function fsLabel(){document.querySelectorAll('.fsb').forEach(b=>b.textContent=isFs()?'⛶ Salir':'⛶ Pantalla')}
 document.querySelectorAll('.fsb').forEach(b=>b.onclick=toggleFs);
 document.addEventListener('fullscreenchange',fsLabel);document.addEventListener('webkitfullscreenchange',fsLabel);
 
@@ -537,52 +545,4 @@ renderProfiles();
 const area=document.getElementById('stickArea'),knob=document.getElementById('stick');let joy={x:0,y:0},joyId=null;
 function setJoy(e){const r=area.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,len=Math.hypot(dx,dy),max=45,s=Math.min(1,max/(len||1));joy.x=dx*s/max;joy.y=dy*s/max;knob.style.transform=`translate(${joy.x*45}px,${joy.y*45}px)`}
 area.addEventListener('pointerdown',e=>{joyId=e.pointerId;area.setPointerCapture(joyId);setJoy(e)});area.addEventListener('pointermove',e=>{if(e.pointerId===joyId)setJoy(e)});function resetJoy(){joyId=null;joy={x:0,y:0};knob.style.transform='translate(0,0)'}area.addEventListener('pointerup',resetJoy);area.addEventListener('pointercancel',resetJoy);
-let lookId=null,prev={x:0,y:0};renderer.domElement.addEventListener('pointerdown',e=>{lookId=e.pointerId;prev={x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(lookId)});renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId!==lookId)return;const dx=e.clientX-prev.x,dy=e.clientY-prev.y;player.yaw-=dx*.004;player.pitch=Math.max(-1.25,Math.min(1.25,player.pitch-dy*.003));prev={x:e.clientX,y:e.clientY}});renderer.domElement.addEventListener('pointerup',()=>lookId=null);renderer.domElement.addEventListener('pointercancel',()=>lookId=null);
-const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' '){e.preventDefault();document.getElementById('jump').click()}if(e.key.toLowerCase()==='e')collect();if(e.key.toLowerCase()==='q')cycleEquip()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-function updateTrees(dt){for(const r of resources){if(r.type!=='tree')continue;
-if(!r.active){r.t-=dt;if(r.t<=0){r.active=true;r.mesh.visible=true;r.grow=0;r.mesh.scale.setScalar(.2)}continue}
-if(r.grow!==undefined){r.grow=Math.min(1,r.grow+dt/20);r.mesh.scale.setScalar(.2+.8*r.grow);if(r.grow>=1)r.grow=undefined}
-if(r.shake>0){r.shake-=dt;r.mesh.rotation.z=r.shake>0?Math.sin(r.shake*60)*.05*(r.shake/.3):0}}}
-function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-last)/1000);last=now;let mag=0;if(running&&!paused){
-elapsed+=dt*(sleeping?25:1);saveClock+=dt;if(saveClock>=8){saveClock=0;saveGame()}const forward=-(joy.y||((keys.w||keys.arrowup)?1:0)-((keys.s||keys.arrowdown)?1:0));const side=joy.x||((keys.d||keys.arrowright)?1:0)-((keys.a||keys.arrowleft)?1:0);
-const speed=4.2;const fx=-Math.sin(player.yaw),fz=-Math.cos(player.yaw),rx=Math.cos(player.yaw),rz=-Math.sin(player.yaw);
-let vx=(fx*forward+rx*side)*speed,vz=(fz*forward+rz*side)*speed;mag=Math.hypot(vx,vz);if(mag>speed){vx*=speed/mag;vz*=speed/mag}
-const mv=sleeping?0:1;let nx=player.x+vx*dt*mv,nz=player.z+vz*dt*mv;
-player.x=nx;player.z=nz;
-for(let it=0;it<3;it++){for(const o of obstacles){if(o.res&&!o.res.active)continue;const dx=player.x-o.x,dz=player.z-o.z,mn=o.r+.48,dd=Math.hypot(dx,dz);if(dd<mn){if(dd<.001){player.x+=mn;continue}player.x=o.x+dx/dd*mn;player.z=o.z+dz/dd*mn}}}
-const pr=Math.hypot(player.x,player.z);if(pr>R+.8){player.x*=(R+.8)/pr;player.z*=(R+.8)/pr}
-if(mag>.4&&player.onGround&&!sleeping){stepT+=dt*Math.min(1,mag/speed);if(stepT>.42){stepT=0;burst(Math.hypot(player.x,player.z)>42?350:900,.09,.16,'lowpass')}}else stepT=.3;
-player.vy-=14*dt;camera.position.y+=player.vy*dt;if(camera.position.y<1.7){camera.position.y=1.7;player.vy=0;player.onGround=true}
-camera.position.x=player.x;camera.position.z=player.z;camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
-const dk=sleeping?10:1;player.hunger=Math.max(0,player.hunger-dt*.11*dk);player.thirst=Math.max(0,player.thirst-dt*.17*dk);if(sleeping){if(player.hunger===0||player.thirst===0)wake('Te despertaste: tenías demasiada hambre o sed.');else player.health=Math.min(100,player.health+dt*4.5)}else if(player.hunger===0||player.thirst===0)player.health=Math.max(0,player.health-dt*.55);
-if(player.health<=0){dead=true;running=false;SFX.dead();try{localStorage.removeItem(SAVE_KEY)}catch(e){}document.getElementById('over').style.display='flex'}
-const minutes=Math.floor(elapsed*2.2),totalHours=8+Math.floor(minutes/60),hour=totalHours%24,min=minutes%60,day=Math.floor(totalHours/24)+1;document.getElementById('day').textContent=`DÍA ${day} · ${String(hour).padStart(2,'0')}:${String(min).padStart(2,'0')}`;
-const sn=Math.sin((hour+min/60-6)/12*Math.PI),d=Math.max(0,Math.min(1,(sn+.2)/.6));dayLight=d;if(sleeping&&hour>=7&&hour<19)wake('Amaneció. Dormiste bien.');
-weatherT-=dt;if(weatherT<=0){raining=!raining;weatherT=raining?40+Math.random()*50:70+Math.random()*80;say(raining?'Empieza a llover. Podés beber agua de lluvia.':'Dejó de llover.')}
-rainK+=((raining?1:0)-rainK)*Math.min(1,dt*.8);const wet=1-.4*rainK;
-const nl=raining?'🌧️ Lluvia':(d>.05?'☀️ Despejado':'🌙 Noche despejada');if(nl!==wl){wl=nl;document.getElementById('weather').textContent=nl}
-sun.intensity=(.05+2.15*d)*wet;hemi.intensity=(.35+1.45*d)*wet;
-scene.background.setHSL(.53,.38-.26*rainK,(.05+.45*d)*(1-.3*rainK));scene.fog.color.copy(scene.background);scene.fog.near=60-45*rainK;scene.fog.far=170-100*rainK;
-const ca=ctxAction();if(ca){if(openBtn.textContent!==ca.label)openBtn.textContent=ca.label;openBtn.style.display='block'}else openBtn.style.display='none';rain.visible=rainK>.02&&!insideShelter();rain.material.opacity=.5*rainK;updateRain(dt);
-updateTrees(dt);updateHud();
-}
-if(swingT>0){
-  swingT=Math.max(0,swingT-dt);
-  const k=Math.sin((1-swingT/.28)*Math.PI);
-  handGroup.rotation.x=-k*.85;
-  handGroup.position.z=-.48-k*.14;
-}else{
-  const bob=(mag>.2&&player.onGround&&!sleeping)?Math.sin(now*.012)*.025:0;
-  handGroup.rotation.x=0;
-  handGroup.position.set(.32,-.28+bob,-.48);
-}
-if(messageTimer>0){messageTimer-=dt;if(messageTimer<=0)document.getElementById('message').style.opacity=0}
-updateAudio(now);if(mapPanel.style.display==='flex')drawMap();water.position.y=-.35+Math.sin(now*.0006)*.035;renderer.render(scene,camera)}
-requestAnimationFrame(animate);
-addEventListener('pagehide',saveGame);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame()});
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
-updateHud();
-</script>
-
-</body>
-</html>
+let lookId=null,prev={x:0,y:0};renderer.domElement.add
