@@ -217,8 +217,33 @@ handGroup.add(axeMesh,pickMesh,bowMesh,spearMesh);
 let swingT=0;
 function triggerSwing(){swingT=.28}
 
-// ---- Flechas y lanzas disparadas ----
+// ---- Flechas y lanzas disparadas / tiradas ----
 const arrows=[];
+const droppedSpears=[];
+const spearGlowMat=new THREE.MeshBasicMaterial({color:0x7effd4,transparent:true,opacity:.65,side:THREE.DoubleSide});
+const spearBeaconMat=new THREE.MeshBasicMaterial({color:0x5ef2c2,transparent:true,opacity:.32,depthWrite:false});
+
+function createSpearVisual(withGlow=false){
+  const g=new THREE.Group();
+  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.015,.018,.95,7),trunkMat);
+  shaft.rotation.x=Math.PI/2;
+  const tip=new THREE.Mesh(new THREE.ConeGeometry(.036,.16,6),rockMat);
+  tip.rotation.x=-Math.PI/2;
+  tip.position.z=-.54;
+  g.add(shaft,tip);
+  if(withGlow){
+    const ring=new THREE.Mesh(new THREE.RingGeometry(.22,.36,24),spearGlowMat.clone());
+    ring.rotation.x=-Math.PI/2;
+    ring.position.set(0,-.08,0);
+    const beam=new THREE.Mesh(new THREE.CylinderGeometry(.06,.26,1.3,12,1,true),spearBeaconMat.clone());
+    beam.position.set(0,.55,0);
+    g.add(ring,beam);
+    g.userData.ring=ring;
+    g.userData.beam=beam;
+  }
+  return g;
+}
+
 function shootArrow(){
   if(player.arrows<=0){say('No tenés flechas ➳. Fabricá en Construcción.');return}
   player.arrows--;
@@ -247,32 +272,69 @@ function throwSpear(){
   triggerSwing();
   const dir=new THREE.Vector3();
   camera.getWorldDirection(dir);
-  const spearGroup=new THREE.Group();
-  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.014,.016,.9,7),trunkMat);
-  shaft.rotation.x=Math.PI/2;
-  const tip=new THREE.Mesh(new THREE.ConeGeometry(.034,.15,6),rockMat);
-  tip.rotation.x=-Math.PI/2;
-  tip.position.z=-.5;
-  spearGroup.add(shaft,tip);
-  const startPos=camera.position.clone().addScaledVector(dir,.7);
+  const spearGroup=createSpearVisual(true);
+  const startPos=camera.position.clone().addScaledVector(dir,.75);
   spearGroup.position.copy(startPos);
   spearGroup.lookAt(startPos.clone().add(dir));
   scene.add(spearGroup);
-  arrows.push({mesh:spearGroup,vel:dir.multiplyScalar(22),life:3.2});
+  arrows.push({mesh:spearGroup,vel:dir.multiplyScalar(22),life:4,isSpear:true,yaw:player.yaw});
   syncHandModel();
   updateHud();
   saveGame();
 }
-function updateArrows(dt){
+function landSpear(x,z,yaw){
+  const holder=new THREE.Group();
+  holder.position.set(x,.12,z);
+  const body=createSpearVisual(true);
+  body.rotation.order='YXZ';
+  body.rotation.y=yaw;
+  body.rotation.x=-.22;
+  holder.add(body);
+  scene.add(holder);
+  droppedSpears.push({x,z,mesh:holder,ring:body.userData.ring,beam:body.userData.beam,active:true});
+}
+function nearestDroppedSpear(){
+  let best=null,bd=3.2;
+  for(const s of droppedSpears){
+    if(!s.active)continue;
+    const d=Math.hypot(s.x-player.x,s.z-player.z);
+    if(d<bd){bd=d;best=s}
+  }
+  return best;
+}
+function updateArrows(dt,now=0){
   for(let i=arrows.length-1;i>=0;i--){
     const a=arrows[i];
     a.life-=dt;
     a.mesh.position.addScaledVector(a.vel,dt);
     a.vel.y-=9.8*dt;
-    if(a.life<=0||a.mesh.position.y<=0.05){
+    if(a.mesh.position.y<=0.08){
+      if(a.isSpear){
+        const pr=Math.hypot(a.mesh.position.x,a.mesh.position.z);
+        let lx=a.mesh.position.x,lz=a.mesh.position.z;
+        if(pr>R+.5){lx*=(R+.5)/pr;lz*=(R+.5)/pr}
+        landSpear(lx,lz,a.yaw||0);
+      }
+      scene.remove(a.mesh);
+      arrows.splice(i,1);
+      continue;
+    }
+    if(a.life<=0){
+      if(a.isSpear){
+        const pr=Math.hypot(a.mesh.position.x,a.mesh.position.z);
+        let lx=a.mesh.position.x,lz=a.mesh.position.z;
+        if(pr>R+.5){lx*=(R+.5)/pr;lz*=(R+.5)/pr}
+        landSpear(lx,lz,a.yaw||0);
+      }
       scene.remove(a.mesh);
       arrows.splice(i,1);
     }
+  }
+  const pulse=.55+.45*Math.sin(now*.007);
+  for(const s of droppedSpears){
+    if(!s.active)continue;
+    if(s.ring){s.ring.material.opacity=.35+.4*pulse;s.ring.scale.setScalar(.85+.25*pulse)}
+    if(s.beam){s.beam.material.opacity=.16+.22*pulse}
   }
 }
 
@@ -434,8 +496,23 @@ function nearest(){
   }
   return best;
 }
+function pickupDroppedSpear(){
+  const sp=nearestDroppedSpear();
+  if(!sp)return false;
+  sp.active=false;
+  scene.remove(sp.mesh);
+  player.spears++;
+  player.equipped='spear';
+  syncHandModel();
+  updateHud();
+  SFX.collect();
+  saveGame();
+  say('¡Recogiste tu lanza 🔱!');
+  return true;
+}
 function collect(){
  if(!running||paused)return;
+ if(pickupDroppedSpear())return;
  if(player.equipped==='bow'){shootArrow();return}
  if(player.equipped==='spear'){throwSpear();return}
  const r=nearest();if(!r){
@@ -834,7 +911,7 @@ const nl=raining?'🌧️ Lluvia':(d>.05?'☀️ Despejado':'🌙 Noche despejad
 sun.intensity=(.18+2.05*d)*wet;hemi.intensity=(.58+1.25*d)*wet;
 scene.background.setHSL(.56,.32-.22*rainK,(.11+.39*d)*(1-.25*rainK));scene.fog.color.copy(scene.background);scene.fog.near=65-40*rainK;scene.fog.far=185-95*rainK;
 const ca=ctxAction();if(ca){if(openBtn.textContent!==ca.label)openBtn.textContent=ca.label;openBtn.style.display='block'}else openBtn.style.display='none';rain.visible=rainK>.02&&!insideShelter();rain.material.opacity=.5*rainK;updateRain(dt);
-updateArrows(dt);
+updateArrows(dt,now);
 updateTrees(dt);updateHud();
 }
 if(swingT>0){
