@@ -13,9 +13,20 @@
 canvas{display:block}#game{position:fixed;inset:0}
 #hud{position:fixed;inset:0;pointer-events:none;z-index:2}
 .panel{background:var(--glass);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(8px);padding:10px 12px}
-#stats{position:absolute;top:max(10px,env(safe-area-inset-top));left:10px;width:168px;font-size:12px}
-.stat{display:grid;grid-template-columns:46px 1fr 28px;gap:6px;align-items:center;margin:5px 0}
-.track{height:7px;background:#ffffff26;border-radius:10px;overflow:hidden}.fill{height:100%;width:100%;border-radius:10px;background:#63d49a}
+#stats{position:absolute;top:max(10px,env(safe-area-inset-top));left:10px;width:184px;font-size:12px;box-shadow:0 8px 24px #0004}
+.stats-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:7px;font-weight:800;letter-spacing:.8px;font-size:11px}
+.stat{display:grid;grid-template-columns:18px 48px 1fr 28px;gap:5px;align-items:center;margin:6px 0;transition:transform .15s}
+.stat-ico{font-size:12px;line-height:1;text-align:center}
+.stat-lbl{font-size:11px;color:#dcebe6;font-weight:600}
+.stat b{font-size:11px;text-align:right;font-variant-numeric:tabular-nums}
+.stat.low .track{box-shadow:0 0 0 1px #ff8a7a88}
+.stat.crit{animation:statPulse 1.1s infinite}
+@keyframes statPulse{0%,100%{opacity:1}50%{opacity:.62}}
+#condStatus{margin-top:7px;padding-top:6px;border-top:1px solid #ffffff1c;font-size:10px;line-height:1.35;color:#bfe0d6;display:flex;flex-wrap:wrap;gap:4px}
+.cond-tag{background:#ffffff14;border:1px solid #ffffff24;border-radius:7px;padding:2px 6px;font-weight:700}
+.cond-tag.warn{background:#6b241e99;border-color:#ff8a7a77;color:#ffd0ca}
+.cond-tag.good{background:#1b4d3899;border-color:#7ce0ab77;color:#c9f7de}
+.track{height:7px;background:#ffffff26;border-radius:10px;overflow:hidden}.fill{height:100%;width:100%;border-radius:10px;background:#63d49a;transition:width .18s ease,background .25s ease}
 #topright{position:absolute;right:10px;top:max(10px,env(safe-area-inset-top));text-align:right;font-size:12px;max-width:155px}
 #inventory,#bagToggle{position:absolute;left:50%;transform:translateX(-50%);top:max(10px,env(safe-area-inset-top));pointer-events:auto;z-index:6}
 #inventory{font-size:12px;min-width:155px;max-width:240px}
@@ -84,10 +95,11 @@ h1{font-size:34px;letter-spacing:5px;margin:0 0 4px}#startCard p,#overCard p,#wi
 <div id="game"></div>
 <div id="hud">
   <div id="stats" class="panel">
-    <div style="font-weight:800;letter-spacing:1px;margin-bottom:7px">SUPERVIVENCIA</div>
-    <div class="stat"><span>Salud</span><div class="track"><div id="health" class="fill"></div></div><b id="healthN">100</b></div>
-    <div class="stat"><span>Hambre</span><div class="track"><div id="hunger" class="fill"></div></div><b id="hungerN">100</b></div>
-    <div class="stat"><span>Sed</span><div class="track"><div id="thirst" class="fill"></div></div><b id="thirstN">100</b></div>
+    <div class="stats-head"><span>SUPERVIVENCIA</span><span id="statSummary" style="color:#9ddbb8;font-size:10px">BIEN</span></div>
+    <div id="statHealthRow" class="stat"><span class="stat-ico">❤️</span><span class="stat-lbl">Salud</span><div class="track"><div id="health" class="fill"></div></div><b id="healthN">100</b></div>
+    <div id="statHungerRow" class="stat"><span class="stat-ico">🍖</span><span class="stat-lbl">Hambre</span><div class="track"><div id="hunger" class="fill"></div></div><b id="hungerN">100</b></div>
+    <div id="statThirstRow" class="stat"><span class="stat-ico">💧</span><span class="stat-lbl">Sed</span><div class="track"><div id="thirst" class="fill"></div></div><b id="thirstN">100</b></div>
+    <div id="condStatus"><span class="cond-tag good">✓ Estable</span></div>
   </div>
   <div id="topright" class="panel"><div id="day">DÍA 1 · 08:00</div><div id="weather">☀️ Despejado</div></div>
   <button id="bagToggle">🎒 MOCHILA</button>
@@ -620,8 +632,52 @@ function loadGame(){
   syncHandModel();updateHud();return data;
  }catch(err){return null}
 }
+function statColor(k,v){
+  if(v<=20)return '#ff695e';
+  if(v<=45)return '#f2b857';
+  if(k==='health')return '#63d49a';
+  if(k==='hunger')return '#e7b85c';
+  return '#5ebce0';
+}
 function updateHud(){
-  for(const k of ['health','hunger','thirst']){const v=Math.max(0,player[k]);document.getElementById(k).style.width=v+'%';document.getElementById(k+'N').textContent=Math.round(v);document.getElementById(k).style.background=k==='health'?'#e66c65':k==='hunger'?'#e7b85c':'#5ebce0'}
+  for(const k of ['health','hunger','thirst']){
+    const v=Math.max(0,player[k]),rv=Math.round(v);
+    const fillEl=document.getElementById(k);
+    const numEl=document.getElementById(k+'N');
+    const rowEl=document.getElementById('stat'+k[0].toUpperCase()+k.slice(1)+'Row');
+    fillEl.style.width=v+'%';
+    fillEl.style.background=statColor(k,v);
+    numEl.textContent=rv;
+    numEl.style.color=v<=20?'#ff8f85':(v<=45?'#ffd27d':'#f4f8f5');
+    if(rowEl){
+      rowEl.classList.toggle('low',v<=35);
+      rowEl.classList.toggle('crit',v<=18);
+    }
+  }
+  const minVital=Math.min(player.health,player.hunger,player.thirst);
+  const sumEl=document.getElementById('statSummary');
+  if(sumEl){
+    if(minVital<=18){sumEl.textContent='CRÍTICO';sumEl.style.color='#ff8f85'}
+    else if(minVital<=40){sumEl.textContent='ATENTO';sumEl.style.color='#ffd27d'}
+    else{sumEl.textContent='BIEN';sumEl.style.color='#9ddbb8'}
+  }
+  const condEl=document.getElementById('condStatus');
+  if(condEl){
+    const tags=[];
+    const nearFire=!!nearOf('campfire',4.5);
+    const inShel=insideShelter();
+    const cold=(!nearFire&&!inShel&&(rainK>.4||dayLight<.15));
+    if(sleeping)tags.push('<span class="cond-tag good">💤 Durmiendo</span>');
+    else if(nearFire)tags.push('<span class="cond-tag good">🔥 Calor</span>');
+    else if(inShel)tags.push('<span class="cond-tag good">⛺ Refugio</span>');
+    else if(cold)tags.push('<span class="cond-tag warn">❄️ Frío</span>');
+    if(player.hunger<=0)tags.push('<span class="cond-tag warn">🍖 Sin hambre</span>');
+    else if(player.hunger<=25)tags.push('<span class="cond-tag warn">🍖 Hambre baja</span>');
+    if(player.thirst<=0)tags.push('<span class="cond-tag warn">💧 Deshidratado</span>');
+    else if(player.thirst<=25)tags.push('<span class="cond-tag warn">💧 Sed alta</span>');
+    if(!tags.length)tags.push('<span class="cond-tag good">✓ Estable</span>');
+    condEl.innerHTML=tags.join('');
+  }
   const meatTxt=(player.rawMeat||player.cookedMeat)?`<br>🥩 Cruda: ${player.rawMeat} · 🍖 Asada: ${player.cookedMeat}`:'';
   const gear=[
     player.axe?'🪓 Hacha':'',
