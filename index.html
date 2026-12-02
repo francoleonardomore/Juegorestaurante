@@ -154,50 +154,135 @@ const handGroup=new THREE.Group();
 handGroup.position.set(.32,-.28,-.48);
 camera.add(handGroup);
 
+// Hacha con mango, abrazadera y hoja de filo curvo
 const axeMesh=new THREE.Group();
-const axeHandle=new THREE.Mesh(new THREE.CylinderGeometry(.022,.028,.52,8),trunkMat);
-axeHandle.position.set(0,-.06,-.14);
-axeHandle.rotation.x=Math.PI/3.2;
-axeHandle.rotation.z=-.25;
-const axeHead=new THREE.Mesh(new THREE.BoxGeometry(.16,.11,.035),rockMat);
-axeHead.position.set(-.04,.08,-.34);
-axeHead.rotation.z=-.35;
-axeMesh.add(axeHandle,axeHead);
+const axeHandle=new THREE.Mesh(new THREE.CylinderGeometry(.018,.024,.56,10),trunkMat);
+axeHandle.position.set(0,-.08,-.14);
+axeHandle.rotation.x=Math.PI/2.8;
+axeHandle.rotation.z=-.2;
 
+const axeCollar=new THREE.Mesh(new THREE.CylinderGeometry(.024,.024,.05,10),mat(0x4b3624,.85));
+axeCollar.position.set(-.015,.03,-.31);
+axeCollar.rotation.x=Math.PI/2.8;
+axeCollar.rotation.z=-.2;
+
+const axeBladeShape=new THREE.Shape();
+axeBladeShape.moveTo(0,-.045);
+axeBladeShape.lineTo(.14,-.08);
+axeBladeShape.quadraticCurveTo(.19,0,.14,.08);
+axeBladeShape.lineTo(0,.045);
+axeBladeShape.closePath();
+
+const axeBladeGeo=new THREE.ExtrudeGeometry(axeBladeShape,{
+  depth:.022,
+  bevelEnabled:true,
+  bevelThickness:.006,
+  bevelSize:.006,
+  bevelSegments:2
+});
+axeBladeGeo.translate(0,0,-.011);
+const axeHead=new THREE.Mesh(axeBladeGeo,rockMat);
+axeHead.position.set(-.015,.04,-.32);
+axeHead.rotation.y=-Math.PI/2;
+axeHead.rotation.x=-.25;
+axeMesh.add(axeHandle,axeCollar,axeHead);
+
+// Pico con mango, casquillo y cabeza de doble punta (púa y escoplo)
 const pickMesh=new THREE.Group();
-const pickHandle=new THREE.Mesh(new THREE.CylinderGeometry(.02,.026,.56,8),trunkMat);
-pickHandle.position.set(0,-.06,-.14);
-pickHandle.rotation.x=Math.PI/3.2;
-const pickHead=new THREE.Mesh(new THREE.ConeGeometry(.06,.34,5),rockMat);
-pickHead.rotation.z=Math.PI/2;
-pickHead.position.set(0,.08,-.34);
-pickMesh.add(pickHandle,pickHead);
+const pickHandle=new THREE.Mesh(new THREE.CylinderGeometry(.018,.024,.58,10),trunkMat);
+pickHandle.position.set(0,-.08,-.14);
+pickHandle.rotation.x=Math.PI/2.8;
+pickHandle.rotation.z=-.18;
 
+const pickCenter=new THREE.Mesh(new THREE.BoxGeometry(.055,.065,.065),mat(0x4b3624,.85));
+pickCenter.position.set(-.01,.045,-.33);
+pickCenter.rotation.z=-.18;
+
+const pickSpikeGeo=new THREE.ConeGeometry(.032,.24,8);
+const pickSpike=new THREE.Mesh(pickSpikeGeo,rockMat);
+pickSpike.position.set(-.01,.035,-.45);
+pickSpike.rotation.x=-Math.PI/2.15;
+pickSpike.rotation.z=-.18;
+
+const pickChiselGeo=new THREE.ConeGeometry(.032,.21,4);
+pickChiselGeo.scale(1.3,.7,1);
+const pickChisel=new THREE.Mesh(pickChiselGeo,rockMat);
+pickChisel.position.set(-.01,.055,-.21);
+pickChisel.rotation.x=Math.PI/2.15;
+pickChisel.rotation.z=-.18;
+
+pickMesh.add(pickHandle,pickCenter,pickSpike,pickChisel);
+
+// Arco con cuerpo, cuerda dinámica y flecha encajada animada
 const bowMesh=new THREE.Group();
-const bowLimb=new THREE.Mesh(new THREE.TorusGeometry(.24,.018,8,20,Math.PI*1.15),wood);
+const bowLimb=new THREE.Mesh(new THREE.TorusGeometry(.25,.017,10,24,Math.PI*1.15),wood);
 bowLimb.rotation.y=Math.PI/2;
-bowLimb.rotation.z=-Math.PI*.57;
-const bowString=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,.46,5),mat(0xeae6dc));
-bowString.position.set(.06,0,0);
-const nockedArrow=new THREE.Mesh(new THREE.CylinderGeometry(.007,.007,.42,6),trunkMat);
+bowLimb.rotation.z=-Math.PI*.575;
+
+const bowGrip=new THREE.Mesh(new THREE.CylinderGeometry(.021,.021,.08,8),mat(0x4b3624,.85));
+bowGrip.position.set(.015,0,0);
+
+// Cuerda con punto medio que se tensa hacia atrás
+const stringCurve=new THREE.LineCurve3(
+  new THREE.Vector3(.015,.225,-.075),
+  new THREE.Vector3(.015,0,-.075)
+);
+const upperStringGeo=new THREE.BufferGeometry().setFromPoints([
+  new THREE.Vector3(.015,.225,-.075),
+  new THREE.Vector3(.015,0,-.075)
+]);
+const lowerStringGeo=new THREE.BufferGeometry().setFromPoints([
+  new THREE.Vector3(.015,0,-.075),
+  new THREE.Vector3(.015,-.225,-.075)
+]);
+const stringMat=new THREE.LineBasicMaterial({color:0xf0ece1});
+const upperString=new THREE.Line(upperStringGeo,stringMat);
+const lowerString=new THREE.Line(lowerStringGeo,stringMat);
+
+const nockedArrowGroup=new THREE.Group();
+const nockedArrow=new THREE.Mesh(new THREE.CylinderGeometry(.007,.007,.44,6),trunkMat);
 nockedArrow.rotation.x=Math.PI/2;
-nockedArrow.position.set(.03,0,-.06);
-const nockedTip=new THREE.Mesh(new THREE.ConeGeometry(.018,.05,5),rockMat);
+nockedArrow.position.set(0,0,-.04);
+const nockedTip=new THREE.Mesh(new THREE.ConeGeometry(.018,.055,5),rockMat);
 nockedTip.rotation.x=-Math.PI/2;
-nockedTip.position.set(.03,0,-.29);
-bowMesh.add(bowLimb,bowString,nockedArrow,nockedTip);
+nockedTip.position.set(0,0,-.28);
+const nockedFletch=new THREE.Mesh(new THREE.BoxGeometry(.004,.035,.07),mat(0xe05a47,.8));
+nockedFletch.position.set(0,0,.15);
+nockedArrowGroup.add(nockedArrow,nockedTip,nockedFletch);
+
+bowMesh.add(bowLimb,bowGrip,upperString,lowerString,nockedArrowGroup);
 
 axeMesh.visible=pickMesh.visible=bowMesh.visible=false;
 handGroup.add(axeMesh,pickMesh,bowMesh);
+
 let swingT=0;
+let bowAnimT=0;
+const BOW_ANIM_DUR=.34;
 function triggerSwing(){swingT=.28}
+function triggerBowAnim(){bowAnimT=BOW_ANIM_DUR}
+
+function updateBowStringAndArrow(pull){
+  const notchZ=-.075+pull*.18;
+  const notchX=.015+pull*.03;
+  upperString.geometry.dispose();
+  lowerString.geometry.dispose();
+  upperString.geometry=new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(.015,.225,-.075),
+    new THREE.Vector3(notchX,0,notchZ)
+  ]);
+  lowerString.geometry=new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(notchX,0,notchZ),
+    new THREE.Vector3(.015,-.225,-.075)
+  ]);
+  nockedArrowGroup.position.set(notchX-.015,0,pull*.16);
+}
 
 // ---- Flechas disparadas ----
 const arrows=[];
 function shootArrow(){
   if(player.arrows<=0){say('No tenés flechas ➳. Fabricá en Construcción.');return}
   player.arrows--;
-  triggerSwing();
+  triggerBowAnim();
   const dir=new THREE.Vector3();
   camera.getWorldDirection(dir);
   const arrowGroup=new THREE.Group();
@@ -206,7 +291,9 @@ function shootArrow(){
   const tip=new THREE.Mesh(new THREE.ConeGeometry(.024,.07,5),rockMat);
   tip.rotation.x=-Math.PI/2;
   tip.position.z=-.3;
-  arrowGroup.add(shaft,tip);
+  const fletch=new THREE.Mesh(new THREE.BoxGeometry(.005,.045,.09),mat(0xe05a47,.8));
+  fletch.position.z=.22;
+  arrowGroup.add(shaft,tip,fletch);
   const startPos=camera.position.clone().addScaledVector(dir,.65);
   arrowGroup.position.copy(startPos);
   arrowGroup.lookAt(startPos.clone().add(dir));
@@ -313,7 +400,7 @@ function syncHandModel(){
   axeMesh.visible=player.equipped==='axe';
   pickMesh.visible=player.equipped==='pick';
   bowMesh.visible=player.equipped==='bow';
-  nockedArrow.visible=nockedTip.visible=player.bow&&player.arrows>0;
+  nockedArrowGroup.visible=player.bow&&player.arrows>0;
   const collectBtn=document.getElementById('collect');
   if(collectBtn)collectBtn.textContent=player.equipped==='bow'?'DISPARAR':'RECOGER';
 }
@@ -701,15 +788,27 @@ const ca=ctxAction();if(ca){if(openBtn.textContent!==ca.label)openBtn.textConten
 updateArrows(dt);
 updateTrees(dt);updateHud();
 }
-if(swingT>0){
-  swingT=Math.max(0,swingT-dt);
-  const k=Math.sin((1-swingT/.28)*Math.PI);
-  handGroup.rotation.x=-k*.85;
-  handGroup.position.z=-.48-k*.14;
+const bob=(mag>.2&&player.onGround&&!sleeping)?Math.sin(now*.012)*.025:0;
+if(bowAnimT>0){
+  bowAnimT=Math.max(0,bowAnimT-dt);
+  const p=1-bowAnimT/BOW_ANIM_DUR;
+  const pull=p<.55?p/.55:Math.max(0,1-(p-.55)/.45);
+  updateBowStringAndArrow(pull);
+  bowLimb.scale.set(1,1+pull*.08,1-pull*.06);
+  handGroup.rotation.set(pull*.06,-pull*.14,0);
+  handGroup.position.set(.32-pull*.06,-.28+bob+pull*.02,-.48+pull*.07);
 }else{
-  const bob=(mag>.2&&player.onGround&&!sleeping)?Math.sin(now*.012)*.025:0;
-  handGroup.rotation.x=0;
-  handGroup.position.set(.32,-.28+bob,-.48);
+  updateBowStringAndArrow(0);
+  bowLimb.scale.set(1,1,1);
+  if(swingT>0){
+    swingT=Math.max(0,swingT-dt);
+    const k=Math.sin((1-swingT/.28)*Math.PI);
+    handGroup.rotation.set(-k*.85,0,0);
+    handGroup.position.set(.32,-.28+bob,-.48-k*.14);
+  }else{
+    handGroup.rotation.set(0,0,0);
+    handGroup.position.set(.32,-.28+bob,-.48);
+  }
 }
 if(messageTimer>0){messageTimer-=dt;if(messageTimer<=0)document.getElementById('message').style.opacity=0}
 updateAudio(now);if(mapPanel.style.display==='flex')drawMap();water.position.y=-.35+Math.sin(now*.0006)*.035;renderer.render(scene,camera)}
