@@ -154,7 +154,6 @@ const handGroup=new THREE.Group();
 handGroup.position.set(.32,-.28,-.48);
 camera.add(handGroup);
 
-// El mango va de z = +0.06 (mano) a z = -0.34 (punta) y en la punta se monta directamente la cabeza
 const axeMesh=new THREE.Group();
 const axeHandle=new THREE.Mesh(new THREE.CylinderGeometry(.016,.02,.42,8),trunkMat);
 axeHandle.rotation.x=Math.PI/2;
@@ -239,9 +238,8 @@ function updateArrows(dt){
 
 const water=new THREE.Mesh(new THREE.PlaneGeometry(500,500),new THREE.MeshStandardMaterial({color:0x237f9b,roughness:.28,metalness:.12}));water.rotation.x=-Math.PI/2;water.position.y=-.35;scene.add(water);
 const island=new THREE.Mesh(new THREE.CylinderGeometry(60,68,3.2,96,1),sand);island.position.y=-1.7;island.receiveShadow=true;scene.add(island);
-const foam=new THREE.Mesh(new THREE.RingGeometry(60.2,63.5,64),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.28,side:THREE.DoubleSide}));foam.rotation.x=-Math.PI/2;foam.position.y=-.32;scene.add(foam);
+const foam=new THREE.Mesh(new THREE.RingGeometry(60.2,63.5,64),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.28,side:THREE.DoubleSide}));foam.rotation.x=-Math.PI/2;foam.position.y=-.29;scene.add(foam);
 const inland=new THREE.Mesh(new THREE.CylinderGeometry(42,47,2.3,64,1),grass);inland.position.y=-1.1;inland.receiveShadow=true;scene.add(inland);
-const mound=new THREE.Mesh(new THREE.SphereGeometry(34,40,22),grass);mound.scale.y=.03;mound.position.y=.55;mound.visible=false;scene.add(mound);
 for(let i=0;i<36;i++){const a=i/36*Math.PI*2;const p=new THREE.Mesh(new THREE.CircleGeometry(4+rnd()*3,16),sand);p.rotation.x=-Math.PI/2;p.position.set(Math.cos(a)*47,.02,Math.sin(a)*47);scene.add(p)}
 const springs=[[12,-10],[-30,14],[20,31],[-16,-33]],nearSpring=()=>springs.some(([sx,sz])=>Math.hypot(player.x-sx,player.z-sz)<4.2);
 const inSpring=r=>springs.slice(1).some(([sx,sz])=>Math.hypot(r.x-sx,r.z-sz)<4.5);
@@ -341,16 +339,21 @@ function cycleEquip(){
 }
 document.getElementById('eqBtn').onclick=cycleEquip;
 
-let running=false,paused=false,dead=false,elapsed=0,last=performance.now(),messageTimer=0,saveClock=0,raining=false,rainK=0,weatherT=70+Math.random()*50,wl='',dayLight=1,sleeping=false,won=0,pname='',stepT=0;
+let running=false,paused=false,dead=false,elapsed=0,last=performance.now(),messageTimer=0,saveClock=0,raining=false,rainK=0,weatherT=70+Math.random()*50,wl='',dayLight=1,sleeping=false,won=0,pname='',stepT=0,storageWarned=false;
 const builtObjects=[];
 function say(t){const e=document.getElementById('message');e.textContent=t;e.style.opacity=1;messageTimer=2.3}
+function warnStorage(){
+  if(storageWarned)return;
+  storageWarned=true;
+  say('Aviso: no se puede guardar en este navegador.');
+}
 let SAVE_KEY=null;
 function saveGame(){
  if(dead||!SAVE_KEY)return;
  try{
   const data={player:{x:player.x,z:player.z,yaw:player.yaw,pitch:player.pitch,health:player.health,hunger:player.hunger,thirst:player.thirst,wood:player.wood,stone:player.stone,coconut:player.coconut,water:player.water,canteen:player.canteen,axe:player.axe,pick:player.pick,bow:player.bow,arrows:player.arrows,equipped:player.equipped},elapsed,won,resources:resources.map(r=>r.active),regrow:resources.map(r=>r.type==='tree'&&!r.active?Math.round(Math.min(r.t,1e9)):0),built:builtObjects.map(g=>({x:g.position.x,z:g.position.z,id:g.userData.recipe||'crate',store:g.userData.store}))};
   localStorage.setItem(SAVE_KEY,JSON.stringify(data));
- }catch(err){}
+ }catch(err){warnStorage()}
 }
 function loadGame(){
  try{
@@ -375,14 +378,26 @@ function updateHud(){
   document.getElementById('items').innerHTML=`🪵 ${player.wood} &nbsp; 🪨 ${player.stone}<br>🥥 ${player.coconut} &nbsp; 💧 ${player.water}${player.canteen?'/4':''}`+(gear?`<br>${gear}`:'');
   updateEquipBtn();
 }
-function nearest(){let best=null,bd=3.2;for(const r of resources){if(!r.active)continue;const d=Math.hypot(r.x-player.x,r.z-player.z);if(d<bd){bd=d;best=r}}return best}
+function nearest(){
+  let best=null,bd=3.2;
+  const fx=-Math.sin(player.yaw),fz=-Math.cos(player.yaw);
+  for(const r of resources){
+    if(!r.active)continue;
+    const dx=r.x-player.x,dz=r.z-player.z,d=Math.hypot(dx,dz);
+    if(d<bd&&d>0.001){
+      const dot=(dx/d)*fx+(dz/d)*fz;
+      if(dot>0.15||d<1.1){bd=d;best=r}
+    }
+  }
+  return best;
+}
 function collect(){
  if(!running||paused)return;
  if(player.equipped==='bow'){shootArrow();return}
  const r=nearest();if(!r){
   if(nearCrate()){openCrate();return}
   if(nearSpring()){if(!player.canteen){say('Necesitás una cantimplora. Construila desde la mochila.');return}if(player.water>=4){say('La cantimplora ya está llena.');return}player.water=4;updateHud();say('Llenaste la cantimplora.');SFX.drink();saveGame();return}
-  say('No hay recursos cerca. Explorá la zona.');return}
+  say('No hay recursos cerca o mirá hacia el recurso.');return}
  if(r.type==='tree'){
   if(!player.axe){say('Necesitás un hacha 🪓 para talar. Construila desde la mochila.');return}
   if(player.equipped!=='axe'){say('Equipá el hacha 🪓 para talar (botón o tecla Q).');return}
@@ -402,9 +417,10 @@ function drink(){
 document.getElementById('collect').onclick=collect;document.getElementById('eat').onclick=eat;document.getElementById('drink').onclick=drink;
 document.getElementById('jump').onclick=()=>{if(player.onGround){player.vy=5.5;player.onGround=false}};
 const bag=document.getElementById('inventory'),bagToggle=document.getElementById('bagToggle'),craftPanel=document.getElementById('craftPanel');
+function closeBag(){bag.classList.add('hidden');bagToggle.style.display='block'}
 bagToggle.onclick=()=>{bag.classList.remove('hidden');bagToggle.style.display='none'};
-document.getElementById('bagClose').onclick=()=>{bag.classList.add('hidden');bagToggle.style.display='block'};
-document.getElementById('openCraft').onclick=()=>{renderRecipes();craftPanel.style.display='flex'};
+document.getElementById('bagClose').onclick=closeBag;
+document.getElementById('openCraft').onclick=()=>{closeBag();renderRecipes();craftPanel.style.display='flex'};
 document.getElementById('craftClose').onclick=()=>craftPanel.style.display='none';
 craftPanel.addEventListener('pointerdown',e=>{if(e.target===craftPanel)craftPanel.style.display='none'});
 const recipes=[
@@ -424,7 +440,7 @@ function renderRecipes(){
 const host=document.getElementById('recipes');
 host.innerHTML=recipes.map(r=>{
   const owned=TOOLS.includes(r.id)&&player[r.id];
-  const extra=r.id==='arrows'?` <span class="small">(tenés ${player.arrows} ➳)</span>`:(owned?' <span class="small">✔ la tenés</span>':'');
+  const extra=r.id==='arrows'?` <span class="small">(tenés ${player.arrows} ➳${!player.bow?' · requiere arco':''})</span>`:(owned?' <span class="small">✔ la tenés</span>':'');
   return `<div class="recipe"><div><b>${r.name}</b>${extra}<br><span class="small">${r.desc}<br>🪵 ${r.cost.wood||0} · 🪨 ${r.cost.stone||0}</span></div><button data-recipe="${r.id}" ${canCraft(r)?'':'disabled'}>CONSTRUIR</button></div>`;
 }).join('');
 host.querySelectorAll('button[data-recipe]').forEach(b=>b.onclick=()=>craft(b.dataset.recipe));
@@ -456,7 +472,7 @@ function craft(id){
 const r=recipes.find(x=>x.id===id);if(!r||!canCraft(r)){say('No tenés suficientes materiales.');return}
 if(id==='raft'&&Math.hypot(player.x,player.z)<48){say('La balsa se construye en la orilla. Caminá hasta la playa.');return}
 for(const [k,v] of Object.entries(r.cost))player[k]-=v;
-if(id==='arrows'){player.arrows+=5;syncHandModel();updateHud();saveGame();renderRecipes();SFX.build();say('¡Fabricaste +5 flechas ➳!');return}
+if(id==='arrows'){player.arrows+=5;syncHandModel();updateHud();saveGame();renderRecipes();SFX.build();say('¡Fabricaste +5 flechas ➳!'+(!player.bow?' Recordá fabricar el arco.':''));return}
 if(TOOLS.includes(id)){
   player[id]=1;
   if(id==='axe'||id==='pick'||id==='bow')player.equipped=id;
@@ -507,7 +523,7 @@ function wake(msg){sleeping=false;sleepOv.style.opacity=0;sleepOv.style.pointerE
 sleepOv.onclick=()=>{if(sleeping)wake('Te despertaste.')};
 function sail(){if(!nearOf('raft',4))return;
 if(!(player.canteen&&player.water>=4&&player.coconut>=3)){say('Para zarpar necesitás provisiones: cantimplora llena (💧 4) y 3 cocos 🥥.');return}
-const dnow=Math.floor((8+Math.floor(elapsed*2.2/60))/24)+1;won=won||dnow;running=false;saveGame();SFX.win();
+const dnow=Math.floor((8+Math.floor(elapsed*2.2/60))/24)+1;won=dnow;running=false;saveGame();SFX.win();
 document.getElementById('winText').textContent='Zarpaste en tu balsa rumbo al horizonte, '+pname+'. Sobreviviste '+dnow+' día(s) en la isla.';
 document.getElementById('win').style.display='flex'}
 document.getElementById('winGo').onclick=()=>{document.getElementById('win').style.display='none';running=true;last=performance.now()};
@@ -574,7 +590,7 @@ function getProfiles(){
   }catch(e){return[]}
 }
 function setProfiles(a){
-  try{localStorage.setItem(PKEY,JSON.stringify(a))}catch(e){}
+  try{localStorage.setItem(PKEY,JSON.stringify(a))}catch(e){warnStorage()}
 }
 const slot=n=>'isla_save_v3_'+n;
 
@@ -679,7 +695,7 @@ renderProfiles();
 const area=document.getElementById('stickArea'),knob=document.getElementById('stick');let joy={x:0,y:0},joyId=null;
 function setJoy(e){const r=area.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,len=Math.hypot(dx,dy),max=45,s=Math.min(1,max/(len||1));joy.x=dx*s/max;joy.y=dy*s/max;knob.style.transform=`translate(${joy.x*45}px,${joy.y*45}px)`}
 area.addEventListener('pointerdown',e=>{joyId=e.pointerId;area.setPointerCapture(joyId);setJoy(e)});area.addEventListener('pointermove',e=>{if(e.pointerId===joyId)setJoy(e)});function resetJoy(){joyId=null;joy={x:0,y:0};knob.style.transform='translate(0,0)'}area.addEventListener('pointerup',resetJoy);area.addEventListener('pointercancel',resetJoy);
-let lookId=null,prev={x:0,y:0};renderer.domElement.addEventListener('pointerdown',e=>{lookId=e.pointerId;prev={x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(lookId)});renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId!==lookId)return;const dx=e.clientX-prev.x,dy=e.clientY-prev.y;player.yaw-=dx*.004;player.pitch=Math.max(-1.25,Math.min(1.25,player.pitch-dy*.003));prev={x:e.clientX,y:e.clientY}});renderer.domElement.addEventListener('pointerup',()=>lookId=null);renderer.domElement.addEventListener('pointercancel',()=>lookId=null);
+let lookId=null,prev={x:0,y:0};renderer.domElement.addEventListener('pointerdown',e=>{if(lookId!==null)return;lookId=e.pointerId;prev={x:e.clientX,y:e.clientY};try{renderer.domElement.setPointerCapture(lookId)}catch(_){}});renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId!==lookId)return;const dx=e.clientX-prev.x,dy=e.clientY-prev.y;player.yaw-=dx*.004;player.pitch=Math.max(-1.25,Math.min(1.25,player.pitch-dy*.003));prev={x:e.clientX,y:e.clientY}});const releaseLook=e=>{if(e.pointerId===lookId)lookId=null};renderer.domElement.addEventListener('pointerup',releaseLook);renderer.domElement.addEventListener('pointercancel',releaseLook);
 const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' '){e.preventDefault();document.getElementById('jump').click()}if(e.key.toLowerCase()==='e')collect();if(e.key.toLowerCase()==='q')cycleEquip()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 function updateTrees(dt){for(const r of resources){if(r.type!=='tree')continue;
 if(!r.active){r.t-=dt;if(r.t<=0){r.active=true;r.mesh.visible=true;r.grow=0;r.mesh.scale.setScalar(.2)}continue}
@@ -691,7 +707,7 @@ const speed=4.2;const fx=-Math.sin(player.yaw),fz=-Math.cos(player.yaw),rx=Math.
 let vx=(fx*forward+rx*side)*speed,vz=(fz*forward+rz*side)*speed;mag=Math.hypot(vx,vz);if(mag>speed){vx*=speed/mag;vz*=speed/mag}
 const mv=sleeping?0:1;let nx=player.x+vx*dt*mv,nz=player.z+vz*dt*mv;
 player.x=nx;player.z=nz;
-for(let it=0;it<3;it++){for(const o of obstacles){if(o.res&&!o.res.active)continue;const dx=player.x-o.x,dz=player.z-o.z,mn=o.r+.48,dd=Math.hypot(dx,dz);if(dd<mn){if(dd<.001){player.x+=mn;continue}player.x=o.x+dx/dd*mn;player.z=o.z+dz/dd*mn}}}
+for(let it=0;it<2;it++){for(const o of obstacles){if(o.res&&!o.res.active)continue;const dx=player.x-o.x,dz=player.z-o.z,mn=o.r+.48,dd=Math.hypot(dx,dz);if(dd<mn){if(dd<.001){player.x+=mn;continue}player.x=o.x+dx/dd*mn;player.z=o.z+dz/dd*mn}}}
 const pr=Math.hypot(player.x,player.z);if(pr>R+.8){player.x*=(R+.8)/pr;player.z*=(R+.8)/pr}
 if(mag>.4&&player.onGround&&!sleeping){stepT+=dt*Math.min(1,mag/speed);if(stepT>.42){stepT=0;burst(Math.hypot(player.x,player.z)>42?350:900,.09,.16,'lowpass')}}else stepT=.3;
 player.vy-=14*dt;camera.position.y+=player.vy*dt;if(camera.position.y<1.7){camera.position.y=1.7;player.vy=0;player.onGround=true}
