@@ -431,8 +431,8 @@ function updateArrows(dt,now=0){
     }
     if(a.mesh.position.y<=0.08||a.life<=0){
       if(a.isSpear){
-        const pr=Math.hypot(a.mesh.position.x,a.mesh.position.z);let lx=a.mesh.position.x,lz=a.mesh.position.z;
-        if(pr>R+.5){lx*=(R+.5)/pr;lz*=(R+.5)/pr}
+        let lx=a.mesh.position.x,lz=a.mesh.position.z;
+        if(!onLand(lx,lz)&&!walkable(lx,lz)){const pr=Math.hypot(lx,lz);if(pr>R+.5){lx*=(R+.5)/pr;lz*=(R+.5)/pr}}
         landSpear(lx,lz,a.yaw||0);
       }
       scene.remove(a.mesh);arrows.splice(i,1);
@@ -502,14 +502,17 @@ const starterLog=new THREE.Mesh(logGeo,wood);starterLog.rotation.z=Math.PI/2;sta
 resources.push({type:'wood',x:-1.8,z:6.6,y:0,mesh:starterLog,active:true,label:'Madera'});
 
 const berryMat=mat(0xc2314d,.6),berryGeo=new THREE.SphereGeometry(.07,5,4),bushBodyGeo=new THREE.SphereGeometry(.5,7,5),bushBodyMat=mat(0x2f7a3b);
-for(let i=0;i<16;i++){
- const a=rv()*6.283,r=6+rv()*34,x=Math.cos(a)*r,z=Math.sin(a)*r;
- if(!free(x,z)||springs.some(([sx,sz])=>Math.hypot(x-sx,z-sz)<4.5))continue;
+function addBerryBush(x,z){
  const g=new THREE.Group(),b=new THREE.Mesh(bushBodyGeo,bushBodyMat);
  b.scale.set(1,.75,1);b.position.y=.3;g.add(b);
  for(let j=0;j<6;j++){const s=new THREE.Mesh(berryGeo,berryMat);const aa=j/6*6.283;s.position.set(Math.cos(aa)*.42,.35+(j%3)*.1,Math.sin(aa)*.42);g.add(s)}
  g.position.set(x,0,z);scene.add(g);
  resources.push({type:'berry',x,z,y:0,mesh:g,active:true,label:'Arbusto de bayas',t:0});
+}
+for(let i=0;i<16;i++){
+ const a=rv()*6.283,r=6+rv()*34,x=Math.cos(a)*r,z=Math.sin(a)*r;
+ if(!free(x,z)||springs.some(([sx,sz])=>Math.hypot(x-sx,z-sz)<4.5))continue;
+ addBerryBush(x,z);
 }
 
 // ---- Montaña con cueva ----
@@ -604,6 +607,87 @@ bushes.count=bn;bushes.frustumCulled=false;scene.add(bushes);
 const wreck=new THREE.Group();const hull=new THREE.Mesh(new THREE.BoxGeometry(3,.55,1.1),wood);hull.rotation.z=-.18;hull.position.y=.4;wreck.add(hull);const mast=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,2.7,6),trunkMat);mast.position.set(0,1.7,0);mast.rotation.z=.3;wreck.add(mast);wreck.position.set(-18,0,48);wreck.rotation.y=.7;scene.add(wreck);
 for(let i=0;i<9;i++){const a=i/9*Math.PI*2;const m=new THREE.Mesh(new THREE.ConeGeometry(2+rnd()*2,7+rnd()*7,5),mat(0x55766d));m.position.set(Math.cos(a)*100,3,Math.sin(a)*100);scene.add(m)}
 
+// ---- Islas extra conectadas por puentes ----
+// Van al final de la creación de recursos para no desordenar partidas guardadas anteriores.
+const IR=26,BT0=53,BT1=95,ISL_DIST=118,R_A=R+.8;
+const ISL=[20,260].map(deg=>{const a=deg*Math.PI/180,dx=Math.cos(a),dz=Math.sin(a);return{dx,dz,x:dx*ISL_DIST,z:dz*ISL_DIST,r:IR}});
+const BRIDGES=ISL.map(i=>({dx:i.dx,dz:i.dz,t0:BT0,t1:BT1,hw:1.4}));
+function onLand(x,z){
+ if(Math.hypot(x,z)<=R+.5)return true;
+ for(const i of ISL)if(Math.hypot(x-i.x,z-i.z)<=i.r-1.5)return true;
+ return false;
+}
+function walkable(x,z){
+ if(Math.hypot(x,z)<=R_A)return true;
+ for(const i of ISL)if(Math.hypot(x-i.x,z-i.z)<=i.r-1.5)return true;
+ for(const b of BRIDGES){const t=x*b.dx+z*b.dz,l=-x*b.dz+z*b.dx;if(t>=b.t0&&t<=b.t1&&Math.abs(l)<=b.hw)return true}
+ return false;
+}
+function shoreDist(){
+ let d=R_A-Math.hypot(player.x,player.z);
+ for(const i of ISL)d=Math.max(d,i.r-1.5-Math.hypot(player.x-i.x,player.z-i.z));
+ return Math.max(0,d);
+}
+const foamMat2=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.28,side:THREE.DoubleSide});
+for(const i of ISL){
+ const s=new THREE.Mesh(new THREE.CylinderGeometry(i.r,i.r+7,3.2,40,1),sand);s.position.set(i.x,-1.7,i.z);scene.add(s);
+ const f=new THREE.Mesh(new THREE.RingGeometry(i.r+.2,i.r+3.5,40),foamMat2);f.rotation.x=-Math.PI/2;f.position.set(i.x,-.29,i.z);scene.add(f);
+ const gr=new THREE.Mesh(new THREE.CylinderGeometry(i.r*.72,i.r*.72+4,2.3,40,1),grass);gr.position.set(i.x,-1.1,i.z);scene.add(gr);
+}
+const brownC=c=>c.set(0x6b4b2f);
+const bxG=(w,h,d,x,y,z)=>{const g=new THREE.BoxGeometry(w,h,d);g.translate(x,y,z);return paint(g,brownC)};
+const cyG=(r0,r1,h,x,y,z)=>{const g=new THREE.CylinderGeometry(r0,r1,h,6);g.translate(x,y,z);return paint(g,brownC)};
+function makeBridge(b){
+ const L=b.t1-b.t0,g=new THREE.Group();
+ const deck=new THREE.Mesh(new THREE.BoxGeometry(L,.14,2.7),trunkMat);deck.position.y=.1;g.add(deck);
+ const NP=Math.floor(L/.5),pl=new THREE.InstancedMesh(new THREE.BoxGeometry(.42,.06,2.8),wood,NP);
+ for(let k=0;k<NP;k++){dm.position.set(-L/2+.25+k*.5,.2,0);dm.rotation.set(0,0,0);dm.scale.set(1,1,1);dm.updateMatrix();pl.setMatrixAt(k,dm.matrix)}
+ pl.frustumCulled=false;g.add(pl);
+ const parts=[];
+ for(const zz of [-1.35,1.35]){
+  for(const yy of [.55,1]) parts.push(bxG(L,.08,.08,0,yy,zz));
+  for(let x=-L/2;x<=L/2+.01;x+=3) parts.push(cyG(.06,.07,1.1,x,.55,zz));
+ }
+ for(const zz of [-1.1,1.1])for(let x=-L/2+3;x<L/2;x+=6) parts.push(cyG(.11,.13,1.9,x,-.85,zz));
+ g.add(new THREE.Mesh(mergeGeometries(parts),vcMat));
+ const mid=(b.t0+b.t1)/2;
+ g.position.set(b.dx*mid,0,b.dz*mid);g.rotation.y=Math.atan2(-b.dz,b.dx);
+ scene.add(g);
+}
+BRIDGES.forEach(makeBridge);
+
+let s3=424242;const r3=()=>{let t=s3+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
+const keepSpots=[[ISL[0].x+dx0(),ISL[0].z+dz0()],[ISL[1].x+6,ISL[1].z+4]];
+function dx0(){return 4}function dz0(){return 2}
+function okSpot(i,x,z){
+ if(Math.hypot(x-(i.dx*(ISL_DIST-IR+1)),z-(i.dz*(ISL_DIST-IR+1)))<5)return false;
+ for(const [kx,kz] of keepSpots)if(Math.hypot(x-kx,z-kz)<4.5)return false;
+ return true;
+}
+function scatter(i,n,rmin,rmax,fn){
+ let placed=0,tries=0;
+ while(placed<n&&tries<n*6){tries++;const a=r3()*6.283,rr=rmin+r3()*(rmax-rmin),x=i.x+Math.cos(a)*rr,z=i.z+Math.sin(a)*rr;if(!okSpot(i,x,z))continue;fn(x,z);placed++}
+}
+for(const i of ISL){
+ scatter(i,14,3,IR-6,(x,z)=>addPalm(x,z));
+ scatter(i,7,3,IR-4,(x,z)=>addRock(x,z,.45+r3()*.7));
+ scatter(i,8,2,IR-3,(x,z)=>addCoconut(x,z));
+ scatter(i,5,3,IR-7,(x,z)=>addBerryBush(x,z));
+ scatter(i,6,IR-8,IR-3,(x,z)=>{const m=new THREE.Mesh(logGeo,wood);m.rotation.z=Math.PI/2;m.rotation.y=r3()*3;m.position.set(x,.15,z);scene.add(m);resources.push({type:'wood',x,z,y:0,mesh:m,active:true,label:'Madera'})});
+}
+{
+ const [cx,cz]=keepSpots[0],ch=new THREE.Group();
+ const cb=new THREE.Mesh(new THREE.BoxGeometry(1.1,.6,.7),wood);cb.position.y=.3;
+ const cl=new THREE.Mesh(new THREE.BoxGeometry(1.16,.18,.76),trunkMat);cl.position.y=.68;
+ const cg=new THREE.Mesh(new THREE.BoxGeometry(.18,.7,.8),mat(0xe0b640,.5));cg.position.y=.35;
+ ch.add(cb,cl,cg);ch.position.set(cx,0,cz);scene.add(ch);
+ resources.push({type:'chest',x:cx,z:cz,y:0,mesh:ch,active:true,label:'Cofre'});
+ const [sx,sz]=keepSpots[1];
+ const bank=new THREE.Mesh(new THREE.CircleGeometry(3.1,24),bankM),wt=new THREE.Mesh(new THREE.CircleGeometry(2.55,24),watM),rim=new THREE.Mesh(new THREE.TorusGeometry(2.65,.12,8,24),rimM);
+ bank.rotation.x=wt.rotation.x=-Math.PI/2;rim.rotation.x=Math.PI/2;bank.position.set(sx,.07,sz);wt.position.set(sx,.09,sz);rim.position.set(sx,.13,sz);scene.add(bank,wt,rim);
+ springs.push([sx,sz]);
+}
+
 const player={x:0,z:5,yaw:0,pitch:0,vy:0,onGround:true,health:100,hunger:100,thirst:100,wood:3,stone:2,coconut:2,rawMeat:0,cookedMeat:0,water:2,canteen:1,axe:0,pick:0,bow:0,arrows:0,spears:0,rope:2,rod:0,berries:0,rawFish:0,cookedFish:0,equipped:'none'};
 camera.position.set(player.x,1.7,player.z);
 
@@ -692,7 +776,7 @@ function loadGame(){
   const data=JSON.parse(raw);if(!data||!data.player||!Array.isArray(data.resources))return null;
   if(!(data.player.health>0))return null;
   for(const k of Object.keys(data.player)){if(k in player){if(k==='equipped'&&typeof data.player[k]==='string')player[k]=data.player[k];else if(Number.isFinite(data.player[k]))player[k]=data.player[k]}}
-  if(Math.hypot(player.x,player.z)>R){player.x=0;player.z=5}
+  if(!walkable(player.x,player.z)){player.x=0;player.z=5}
   elapsed=Number.isFinite(data.elapsed)?Math.max(0,data.elapsed):0;won=Number.isFinite(data.won)?data.won:0;
   resources.forEach((r,i)=>{if(data.resources[i]===false){r.active=false;r.mesh.visible=false;if(r.type==='tree'||r.type==='berry')r.t=inSpring(r)?1e9:(data.regrow&&data.regrow[i]>0?data.regrow[i]:30)}});
   if(Array.isArray(data.droppedSpears)){
@@ -874,7 +958,7 @@ function drink(){
 }
 
 let fishState=0,fishT=0,fishX=0,fishZ=0;
-const nearWater=()=>!inCave&&(nearSpring()||Math.hypot(player.x,player.z)>50);
+const nearWater=()=>!inCave&&(nearSpring()||shoreDist()<6);
 function fish(){
  if(fishState===0){fishState=1;fishT=2+Math.random()*4;fishX=player.x;fishZ=player.z;triggerSwing();say('🎣 Lanzaste la caña… esperá que pique.');return}
  if(fishState===2){fishState=0;triggerSwing();SFX.collect();const n=Math.random()<.2?2:1;player.rawFish+=n;updateHud();saveGame();say('¡Pescaste '+n+(n>1?' peces':' pez')+' 🐟!');return}
@@ -953,9 +1037,11 @@ const PLACE_LABELS={
 let placingType=null,placeGhost=null,placeRotY=0;
 function targetPlacePos(){
   const cfg=PLACE_LABELS[placingType]||{dist:2.6};
-  const px=player.x-Math.sin(player.yaw)*cfg.dist,pz=player.z-Math.cos(player.yaw)*cfg.dist,pr=Math.hypot(px,pz);
-  if(pr>R+.5)return{x:px*(R+.5)/pr,z:pz*(R+.5)/pr};
-  return{x:px,z:pz};
+  for(const f of [1,.5,0]){
+    const px=player.x-Math.sin(player.yaw)*cfg.dist*f,pz=player.z-Math.cos(player.yaw)*cfg.dist*f;
+    if(onLand(px,pz))return{x:px,z:pz};
+  }
+  return{x:player.x,z:player.z};
 }
 function updatePlaceGhost(){
   if(!placingType||!placeGhost){if(placeGhost)placeGhost.visible=false;return}
@@ -1023,7 +1109,7 @@ const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const randomLoot=()=>({wood:ri(1,4),stone:ri(1,3),coconut:ri(2,4)});
 function craft(id){
 const r=recipes.find(x=>x.id===id);if(!r||!canCraft(r)){say('No tenés suficientes materiales.');return}
-if(id==='raft'&&Math.hypot(player.x,player.z)<48){say('La balsa se construye en la orilla. Caminá hasta la playa.');return}
+if(id==='raft'&&shoreDist()>8){say('La balsa se construye en la orilla. Caminá hasta la playa.');return}
 if(PLACE_LABELS[id]){startPlacement(id);return}
 for(const [k,v] of Object.entries(r.cost))player[k]-=v;
 if(id==='arrows'){player.arrows+=6;syncHandModel();updateHud();saveGame();renderRecipes();SFX.build();say('¡Fabricaste +6 flechas ➳!'+(!player.bow?' Recordá fabricar el arco.':''));return}
@@ -1049,7 +1135,7 @@ snd.sea=loop('lowpass',500);snd.wind=loop('bandpass',700,.6);snd.rain=loop('high
 const o=AC.createOscillator();o.frequency.value=4300;const og=AC.createGain();og.gain.value=0;const l=AC.createOscillator();l.frequency.value=9;const lg=AC.createGain();lg.gain.value=0;l.connect(lg);lg.connect(og.gain);o.connect(og);og.connect(master);o.start();l.start();snd.cr={og,lg};
 }catch(e){AC=null}}
 function tone(f1,f2,dur,type='sine',vol=.2,delay=0){if(!AC||muted)return;const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;f1=Math.max(20,f1);f2=Math.max(20,f2);o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.02)}
-function burst(freq,dur,vol=.2,type='bandpass',delay=0){if(!AC||muted)return;const t=AC.currentTime+delay,src=AC.createBufferSource();src.buffer=noiseBuf;const f=AC.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=.8;const g=AC.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);src.connect(f);f.connect(g);f.connect(master);src.start(t,Math.random(),dur+.05);src.stop(t+dur+.05)}
+function burst(freq,dur,vol=.2,type='bandpass',delay=0){if(!AC||muted)return;const t=AC.currentTime+delay,src=AC.createBufferSource();src.buffer=noiseBuf;const f=AC.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=.8;const g=AC.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);src.connect(f);f.connect(g);g.connect(master);src.start(t,Math.random(),dur+.05);src.stop(t+dur+.05)}
 const SFX={
 collect:()=>tone(520,900,.12,'triangle',.25),
 chop:()=>{burst(700,.08,.35);tone(180,90,.08,'square',.15)},
@@ -1112,8 +1198,10 @@ function drawMap(){
 const sig=[player.x.toFixed(1),player.z.toFixed(1),player.yaw.toFixed(2),builtObjects.length].join('|');
 if(sig===lastMapSig)return;
 lastMapSig=sig;
-const ctx=mctx,W=mapCv.width,c=W/2,k=(c-8)/68,X=x=>c+x*k,Y=z=>c+z*k,circ=(r,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.arc(c,c,r*k,0,6.283);ctx.fill()};
-ctx.clearRect(0,0,W,W);circ(68,'#237f9b');circ(60,'#d9c18b');circ(42,'#5f9150');
+const ctx=mctx,W=mapCv.width,c=W/2,k=(c-8)/150,X=x=>c+x*k,Y=z=>c+z*k,circ=(r,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.arc(c,c,r*k,0,6.283);ctx.fill()};
+ctx.clearRect(0,0,W,W);circ(150,'#237f9b');circ(60,'#d9c18b');circ(42,'#5f9150');
+for(const b of BRIDGES){ctx.strokeStyle='#8a5a32';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(X(b.dx*b.t0),Y(b.dz*b.t0));ctx.lineTo(X(b.dx*b.t1),Y(b.dz*b.t1));ctx.stroke()}
+for(const i of ISL){ctx.fillStyle='#d9c18b';ctx.beginPath();ctx.arc(X(i.x),Y(i.z),i.r*k,0,6.283);ctx.fill();ctx.fillStyle='#5f9150';ctx.beginPath();ctx.arc(X(i.x),Y(i.z),i.r*.72*k,0,6.283);ctx.fill()}
 ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.font='bold 14px system-ui';ctx.fillText('N',c,12);
 ctx.font='18px system-ui';
 for(const [sx,sz] of springs){ctx.fillStyle='#42b7c4';ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(X(sx),Y(sz),13,0,6.283);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.fillText('💧',X(sx),Y(sz)+1)}
@@ -1123,7 +1211,7 @@ ctx.save();ctx.translate(X(player.x),Y(player.z));ctx.rotate(Math.atan2(-Math.si
 ctx.fillStyle='#ff5d4a';ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(7,8);ctx.lineTo(0,4);ctx.lineTo(-7,8);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
 let best=null,bd=1e9;for(const [sx,sz] of springs){const d=Math.hypot(sx-player.x,sz-player.z);if(d<bd){bd=d;best=[sx,sz]}}
 const ang=Math.atan2(best[0]-player.x,-(best[1]-player.z));
-mapInfo.textContent='🔴 Vos · 💧 Manantiales ('+springs.length+') · Manantial más cercano: '+Math.round(bd)+' m al '+DIRS[((Math.round(ang/(Math.PI/4))%8)+8)%8];
+mapInfo.textContent='🔴 Vos · 💧 Manantiales ('+springs.length+') · 🌉 2 islas con puente · Manantial más cercano: '+Math.round(bd)+' m al '+DIRS[((Math.round(ang/(Math.PI/4))%8)+8)%8];
 }
 document.getElementById('pause').onclick=()=>{
   paused=!paused;
@@ -1335,171 +1423,4 @@ function updateAnimals(dt,now){
     an.mesh.rotation.y=an.yaw;
   }
 }
-const chEl=document.getElementById('crosshair');
-let lastTargetState=false;
-function updateCrosshair(){
-  if(!chEl)return;
-  const hasTarget=!!(nearestDroppedSpear()||nearestDroppedMeat()||nearest()||nearestFenceToRemove()||nearCrate()||nearSpring());
-  if(hasTarget!==lastTargetState){lastTargetState=hasTarget;chEl.classList.toggle('target',hasTarget)}
-}
-
-let lastClockText='';
-const dayEl=document.getElementById('day');
-const weatherEl=document.getElementById('weather');
-function updateDayAndWeather(dt){
-  const totalMin=8*60+Math.floor(elapsed*2.2);
-  const dayNum=Math.floor(totalMin/(24*60))+1;
-  const minOfDay=totalMin%(24*60);
-  const hh=String(Math.floor(minOfDay/60)).padStart(2,'0');
-  const mm=String(minOfDay%60).padStart(2,'0');
-  const hr=Math.floor(minOfDay/60);
-  if(sleeping&&hr>=6&&hr<19)wake('Amaneció. ¡Nuevo día en la isla!');
-
-  weatherT-=dt;
-  if(weatherT<=0){
-    raining=!raining;
-    weatherT=raining?(25+Math.random()*25):(80+Math.random()*60);
-  }
-  const targetRain=raining?1:0;
-  rainK+=(targetRain-rainK)*Math.min(1,dt*1.2);
-  rain.visible=rainK>.05;
-
-  const sunWave=Math.sin(((minOfDay-6*60)/(14*60))*Math.PI);
-  dayLight=inCave?0.12:Math.max(0.12,Math.min(1,0.18+0.82*Math.max(0,sunWave)))*(1-0.35*rainK);
-  sun.intensity=2.2*dayLight;
-  hemi.intensity=0.55+1.35*dayLight;
-
-  const skyCol=new THREE.Color(0x0c1c26).lerp(new THREE.Color(0x8dcbd4),dayLight).lerp(new THREE.Color(0x5b727a),rainK*.55);
-  scene.background.copy(skyCol);
-  if(scene.fog)scene.fog.color.copy(skyCol);
-
-  const nextClock=`DÍA ${dayNum} · ${hh}:${mm}`;
-  if(nextClock!==lastClockText&&dayEl){lastClockText=nextClock;dayEl.textContent=nextClock}
-  const nextWeather=inCave?'⛰️ Cueva':(rainK>.35?'🌧️ Lluvia':(dayLight<.25?'🌙 Noche':'☀️ Despejado'));
-  if(nextWeather!==wl&&weatherEl){wl=nextWeather;weatherEl.textContent=nextWeather}
-
-  const ctx=ctxAction();
-  if(ctx){openBtn.textContent=ctx.label;openBtn.style.display='block'}
-  else{openBtn.style.display='none'}
-}
-
-function animate(now){
-  requestAnimationFrame(animate);
-  const raw=now-last,dt=Math.min(.04,raw/1000);last=now;
-  if(contextLost)return;
-
-  if(running&&!paused&&raw<250){perfAcc+=raw;perfN++;if(perfAcc>=2500){const avg=perfAcc/perfN;perfAcc=0;perfN=0;if(avg>24&&curPR>.65){curPR=Math.max(.65,curPR-.15);applyPR()}}}
-
-  if(running&&!paused){
-    elapsed+=dt*(sleeping?25:1);
-    saveClock+=dt;if(saveClock>=20){saveClock=0;saveGame()}
-
-    const forward=-(joy.y||((keys.w||keys.arrowup)?1:0)-((keys.s||keys.arrowdown)?1:0));
-    const side=joy.x||((keys.d||keys.arrowright)?1:0)-((keys.a||keys.arrowleft)?1:0);
-    const speed=4.2;
-    const fx=-Math.sin(player.yaw),fz=-Math.cos(player.yaw),rx=Math.cos(player.yaw),rz=-Math.sin(player.yaw);
-    let vx=(fx*forward+rx*side)*speed,vz=(fz*forward+rz*side)*speed;
-    const mag=Math.hypot(vx,vz);if(mag>speed){vx*=speed/mag;vz*=speed/mag}
-
-    const mv=sleeping?0:1;
-    player.x+=vx*dt*mv;player.z+=vz*dt*mv;
-
-    for(let it=0;it<2;it++){
-      for(const o of obstacles){
-        if(o.res&&!o.res.active)continue;
-        const dx=player.x-o.x,dz=player.z-o.z;
-        if(dx>3.5||dx<-3.5||dz>3.5||dz<-3.5)continue;
-        const mn=o.r+.48,dd=Math.hypot(dx,dz);
-        if(dd<mn){
-          if(dd<.001){player.x+=mn;continue}
-          player.x=o.x+dx/dd*mn;player.z=o.z+dz/dd*mn;
-        }
-      }
-    }
-
-    if(inCave){
-      player.x=Math.max(CX-6.2,Math.min(CX+6.2,player.x));
-      player.z=Math.max(CZ-11.2,Math.min(CZ+9.4,player.z));
-    }else{
-      const pr=Math.hypot(player.x,player.z);
-      if(pr>R+.8){player.x*=(R+.8)/pr;player.z*=(R+.8)/pr}
-    }
-
-    if(mag>.4&&player.onGround&&!sleeping){
-      stepT+=dt*Math.min(1,mag/speed);
-      if(stepT>.42){stepT=0;burst(Math.hypot(player.x,player.z)>42?350:900,.09,.16,'lowpass')}
-    }else stepT=.3;
-
-    player.vy-=14*dt;
-    camera.position.y+=player.vy*dt;
-    if(camera.position.y<1.7){camera.position.y=1.7;player.vy=0;player.onGround=true}
-    camera.position.x=player.x;camera.position.z=player.z;
-    camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
-
-    if(swingT>0){
-      swingT=Math.max(0,swingT-dt);
-      const sw=Math.sin((1-swingT/.28)*Math.PI);
-      handGroup.rotation.x=-sw*.65;handGroup.position.y=-.28-sw*.08;
-    }else{
-      handGroup.rotation.x=0;handGroup.position.y=-.28+(mag>.2?Math.sin(now*.012)*.015:0);
-    }
-
-    updatePlaceGhost();
-    updateCave();
-    updateTrees(dt);
-    updateBerries(dt);
-    updateFishing(dt);
-    updateAnimals(dt,now);
-    updateArrows(dt,now);
-    updateRain(dt);
-    updateDayAndWeather(dt);
-    updateCrosshair();
-
-    const earlyScale=Math.min(1,0.45+elapsed/180);
-    const dk=sleeping?8:1;
-    player.hunger=Math.max(0,player.hunger-dt*.065*dk*earlyScale);
-    player.thirst=Math.max(0,player.thirst-dt*.095*dk*earlyScale);
-    const nearFire=!!nearOf('campfire',4.5);
-    const coldRisk=!nearFire&&!insideShelter()&&!inCave&&(rainK>.4||dayLight<.15);
-
-    if(sleeping){
-      if(player.hunger===0||player.thirst===0)wake('Te despertaste: tenías demasiada hambre o sed.');
-      else player.health=Math.min(100,player.health+dt*5);
-    }else if(player.hunger===0||player.thirst===0){
-      player.health=Math.max(0,player.health-dt*.25);
-    }else if(coldRisk){
-      player.health=Math.max(0,player.health-dt*.07*earlyScale);
-    }else if(nearFire){
-      player.health=Math.min(100,player.health+dt*.16);
-    }
-
-    if(player.health<=0){
-      dead=true;running=false;sleeping=false;
-      sleepOv.style.opacity=0;sleepOv.style.pointerEvents='none';
-      SFX.dead();
-      document.getElementById('over').style.display='flex';
-    }
-
-    if(messageTimer>0){
-      messageTimer-=dt;
-      if(messageTimer<=0)msgEl.style.opacity=0;
-    }
-
-    uiT+=dt;if(uiT>=.12){uiT=0;updateHud()}
-    audT+=dt;if(audT>=.25){audT=0;updateAudio(now)}
-    if(mapPanel.style.display==='flex')drawMap();
-  }
-
-  renderer.render(scene,camera);
-}
-
-addEventListener('resize',()=>{
-  camera.aspect=innerWidth/innerHeight;
-  camera.updateProjectionMatrix();
-  applyPR();
-});
-
-requestAnimationFrame(animate);
-</script>
-</body>
-</html>
+const chEl=document.getElementById('crosshair
