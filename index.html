@@ -87,8 +87,8 @@ h1{font-size:34px;letter-spacing:5px;margin:0 0 4px}
 #newName{width:100%;margin-top:8px;padding:12px;border-radius:12px;border:1px solid var(--line-strong);background:#0a2029;color:var(--white);font-size:15px;pointer-events:auto;outline:none}
 #newName:focus{border-color:var(--accent)}
 
-#topBar{position:fixed;right:10px;top:max(74px,calc(env(safe-area-inset-top) + 62px));display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:240px;pointer-events:auto;z-index:5}
-#topBar button{pointer-events:auto;background:rgba(10,32,41,.86);border:1px solid var(--line-strong);color:var(--white);border-radius:10px;padding:7px 9px;font-size:11px;font-weight:700;cursor:pointer;transition:transform .1s var(--ease),background-color .12s}
+#topBar{position:fixed;right:10px;top:max(74px,calc(env(safe-area-inset-top) + 62px));display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:255px;pointer-events:auto;z-index:5}
+#topBar button{pointer-events:auto;background:rgba(10,32,41,.86);border:1px solid var(--line-strong);color:var(--white);border-radius:10px;padding:7px 9px;font-size:11px;font-weight:700;cursor:pointer;transition:transform .1s var(--ease),background-color .12s;position:relative}
 #topBar button:active{transform:scale(.95);background:#1b4550}
 #eqBtn{display:none}
 #placeBar{position:fixed;left:50%;bottom:175px;transform:translate3d(-50%,0,0);display:none;gap:8px;pointer-events:auto;z-index:7}
@@ -101,11 +101,27 @@ h1{font-size:34px;letter-spacing:5px;margin:0 0 4px}
 #mapCard h2{margin:0 0 6px;font-size:16px}
 #mapCanvas{width:min(64vh,86vw);height:min(64vh,86vw);display:block;margin:auto;border-radius:12px}
 #mapClose{float:right;background:transparent;color:var(--white);border:0;font-size:22px;line-height:1;cursor:pointer}
+
+#questPanel{position:fixed;z-index:8;inset:0;background:rgba(3,18,25,.76);display:none;align-items:center;justify-content:center;padding:16px}
+#questCard{width:min(460px,100%);max-height:86vh;overflow:auto;background:var(--glass-modal);border:1px solid var(--line-strong);border-radius:18px;padding:18px;box-shadow:0 10px 28px rgba(0,0,0,.5);-webkit-overflow-scrolling:touch}
+#questClose{float:right;background:transparent;color:var(--white);border:0;font-size:22px;line-height:1;cursor:pointer}
+.quest-tabs{display:flex;gap:8px;margin:10px 0 12px}
+.quest-tab{flex:1;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--white);border-radius:10px;padding:8px 10px;font-size:12px;font-weight:800;cursor:pointer}
+.quest-tab.active{background:#295c4b;border-color:#88e0b0;color:#e8fff2}
+.quest-item{padding:11px 0;border-bottom:1px solid rgba(255,255,255,.12);font-size:13px}
+.quest-item:last-child{border-bottom:0}
+.quest-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.quest-bar{height:7px;background:rgba(255,255,255,.14);border-radius:8px;overflow:hidden;margin-top:7px}
+.quest-fill{height:100%;background:#64c58f;border-radius:8px;transition:width .18s var(--ease)}
+.quest-claim{background:#65c891;color:var(--accent-dark);border:0;border-radius:9px;padding:7px 11px;font-size:11px;font-weight:900;cursor:pointer;white-space:nowrap}
+.quest-claim:disabled{opacity:.42;background:rgba(255,255,255,.18);color:#cfe0db;cursor:default}
+.q-badge{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;background:#ff8866;color:#111;font-size:10px;font-weight:900;vertical-align:middle}
+
 #fsStart{border:1px solid var(--line-strong);background:#234b46;color:var(--white);border-radius:12px;padding:10px 16px;font-weight:800;font-size:13px;width:100%;margin-top:8px;cursor:pointer;transition:transform .1s var(--ease)}
 #fsStart:active{transform:scale(.98)}
 @media (max-height:520px) and (orientation:landscape){
   #stats{transform:scale(.86);transform-origin:top left}
-  #topBar{top:max(62px,calc(env(safe-area-inset-top) + 52px));max-width:340px}
+  #topBar{top:max(62px,calc(env(safe-area-inset-top) + 52px));max-width:350px}
   #stickArea{width:118px;height:118px;left:14px;bottom:14px}
   #stick{left:33px;top:33px;width:50px;height:50px}
   .actions{right:12px;bottom:14px}
@@ -153,6 +169,7 @@ h1{font-size:34px;letter-spacing:5px;margin:0 0 4px}
       <button id="fsBtn" class="fsb">⛶ Pantalla</button>
       <button id="sndBtn">🔊</button>
       <button id="mapBtn">🗺️ Mapa</button>
+      <button id="questBtn">📜 Misiones</button>
       <button id="pause">Ⅱ</button>
       <button id="exitBtn">💾 Menú</button>
       <button id="eqBtn">🖐️ Mano</button>
@@ -162,6 +179,18 @@ h1{font-size:34px;letter-spacing:5px;margin:0 0 4px}
 <div id="craftPanel"><div id="craftCard"><button id="craftClose">×</button><h2>Construcción</h2><p class="small">Usá los recursos de tu mochila para fabricar objetos en la isla.</p><div id="recipes"></div></div></div>
 <div id="cratePanel"><div id="crateCard"><button id="crateClose">×</button><h2>📦 Caja de suministros</h2><p class="small">Guardá o sacá tus recursos.</p><div id="crateRows"></div></div></div>
 <div id="mapPanel"><div id="mapCard"><button id="mapClose">×</button><h2>🗺️ Mapa de la isla</h2><canvas id="mapCanvas" width="360" height="360"></canvas><div id="mapInfo" class="small" style="margin-top:6px"></div></div></div>
+<div id="questPanel">
+  <div id="questCard">
+    <button id="questClose">×</button>
+    <h2 style="margin:0 0 4px">📜 Misiones</h2>
+    <p class="small" style="margin:0">Completá objetivos para reclamar recompensas. Las misiones diarias rotan cada día de la isla.</p>
+    <div class="quest-tabs">
+      <button id="tabMainQ" class="quest-tab active" type="button">Misiones</button>
+      <button id="tabDailyQ" class="quest-tab" type="button">Diarias</button>
+    </div>
+    <div id="questList"></div>
+  </div>
+</div>
 <div id="win"><div id="winCard"><h1 style="font-size:26px;letter-spacing:2px">🏆 ¡ESCAPASTE!</h1><p id="winText"></p><button id="winGo">SEGUIR EXPLORANDO</button><button id="winMenu" style="background:#3b6f7f;color:white">VOLVER AL MENÚ</button></div></div>
 <div id="sleepOv" style="position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 1.2s;z-index:9;display:flex;align-items:center;justify-content:center;color:#cfe3ff;font-weight:700;flex-direction:column;gap:6px"><div style="font-size:42px">💤</div><div>Durmiendo… tocá para despertar</div></div>
 <div id="over"><div id="overCard"><h1 style="font-size:24px;letter-spacing:2px">TE QUEDASTE SIN FUERZAS</h1><p>La isla fue demasiado dura esta vez. Volvé a intentarlo.</p><button id="restart">REINTENTAR</button></div></div>
@@ -493,6 +522,7 @@ function damageAnimal(an,dmg,dropX,dropZ){
   an.alive=false;an.aggro=false;an.respawnT=an.kind==='boar'?80:60;an.mesh.visible=false;
   const meatCount=an.kind==='boar'?2:1;
   dropRawMeat(dropX??an.x,dropZ??an.z,meatCount);
+  recordQuestProgress('hunt',1);
   say('¡Cazaste un '+an.label.toLowerCase()+'! Soltó '+meatCount+' carne(s) cruda(s) 🥩.');
 }
 function updateArrows(dt,now=0){
@@ -740,7 +770,7 @@ for(const r of resources){if(Math.hypot(r.x-MX,r.z-MZ)<MR+1.5){r.active=false;r.
  ch.add(cb,cl,cg);ch.position.set(CX,0,CZ-10.2);scene.add(ch);
  resources.push({type:'chest',x:CX,z:CZ-10.2,y:0,mesh:ch,active:true,label:'Cofre'});
 }
-function enterCave(){inCave=true;for(const l of caveLights){l.visible=true;l.intensity=2.4}player.x=CX;player.z=CZ+5.5;player.yaw=0;player.pitch=0;fishState=0;say('⛰️ Entraste a la cueva. Hay algo escrito en la pared de la izquierda. El cofre está al fondo y la luz azul es la salida.');saveGame()}
+function enterCave(){inCave=true;for(const l of caveLights){l.visible=true;l.intensity=2.4}player.x=CX;player.z=CZ+5.5;player.yaw=0;player.pitch=0;fishState=0;recordQuestProgress('cave',1);say('⛰️ Entraste a la cueva. Hay algo escrito en la pared de la izquierda. El cofre está al fondo y la luz azul es la salida.');saveGame()}
 function exitCave(){inCave=false;for(const l of caveLights){l.visible=false;l.intensity=0}player.x=EXITX;player.z=EXITZ;player.yaw=Math.atan2(-mDirX,-mDirZ);player.pitch=0;say('Saliste de la cueva.');saveGame()}
 function updateCave(){
  if(inCave){if(player.z>CZ+8.4)exitCave();return}
@@ -775,6 +805,206 @@ for(let i=0;i<9;i++){const a=i/9*Math.PI*2;const m=new THREE.Mesh(new THREE.Cone
 
 const player={x:0,z:5,yaw:0,pitch:0,vy:0,onGround:true,health:100,hunger:100,thirst:100,wood:3,stone:2,coconut:2,rawMeat:0,cookedMeat:0,water:2,canteen:1,axe:0,pick:0,bow:0,arrows:0,spears:0,rope:2,rod:0,berries:0,rawFish:0,cookedFish:0,equipped:'none'};
 camera.position.set(player.x,1.7,player.z);
+
+// ---- Sistema de Misiones y Misiones Diarias ----
+const MAIN_QUESTS=[
+  {id:'q_gather_1',title:'Primeros suministros',desc:'Recolectá 6 recursos en la isla.',kind:'gather',target:6,reward:{wood:2,coconut:1},rewardText:'+2 🪵 +1 🥥'},
+  {id:'q_craft_1',title:'Manos a la obra',desc:'Fabricá 2 objetos o herramientas.',kind:'craft',target:2,reward:{stone:2,rope:1},rewardText:'+2 🪨 +1 🪢'},
+  {id:'q_sub_island',title:'Cruzar el puente',desc:'Visitá una isla secundaria (Este o Sur).',kind:'subisland',target:1,reward:{wood:4,coconut:2},rewardText:'+4 🪵 +2 🥥'},
+  {id:'q_cave_1',title:'Secretos de la roca',desc:'Entrá en la cueva de la montaña.',kind:'cave',target:1,reward:{arrows:6,stone:2},rewardText:'+6 ➳ +2 🪨'},
+  {id:'q_hunt_1',title:'Cazador de la isla',desc:'Cazá 2 animales salvajes.',kind:'hunt',target:2,reward:{wood:3,rope:2},rewardText:'+3 🪵 +2 🪢'},
+  {id:'q_cook_1',title:'Fuego y alimento',desc:'Asá 2 carnes o pescados en una fogata.',kind:'cook',target:2,reward:{coconut:2,water:2},rewardText:'+2 🥥 +2 💧'}
+];
+
+const DAILY_POOL=[
+  {id:'d_gather',title:'Recolector diario',desc:'Recolectá 8 recursos hoy.',kind:'gather',target:8,reward:{wood:3,berries:2},rewardText:'+3 🪵 +2 🫐'},
+  {id:'d_craft',title:'Taller del día',desc:'Construí o fabricá 2 cosas hoy.',kind:'craft',target:2,reward:{stone:2,coconut:1},rewardText:'+2 🪨 +1 🥥'},
+  {id:'d_hunt',title:'Cacería del día',desc:'Cazá 2 animales hoy.',kind:'hunt',target:2,reward:{arrows:4,rope:1},rewardText:'+4 ➳ +1 🪢'},
+  {id:'d_fish',title:'Jornada de pesca',desc:'Pescá 2 peces hoy.',kind:'fish',target:2,reward:{wood:3,coconut:1},rewardText:'+3 🪵 +1 🥥'},
+  {id:'d_cook',title:'Cocina de campamento',desc:'Asá 2 alimentos en la fogata hoy.',kind:'cook',target:2,reward:{berries:3,water:2},rewardText:'+3 🫐 +2 💧'},
+  {id:'d_sub',title:'Exploración isleña',desc:'Visitá una isla secundaria hoy.',kind:'subisland',target:1,reward:{wood:4,stone:2},rewardText:'+4 🪵 +2 🪨'}
+];
+
+let questTab='main';
+let visitedSubDay=0;
+let questState={
+  main:{},
+  dailyDay:1,
+  dailyIds:[],
+  daily:{},
+  claimed:{}
+};
+
+function currentGameDay(){
+  return Math.floor((8*60+Math.floor(elapsed*2.2))/(24*60))+1;
+}
+function pickDailyIdsForDay(dayNum){
+  const list=[...DAILY_POOL];
+  let s=dayNum*7919+104729;
+  const r=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296};
+  for(let i=list.length-1;i>0;i--){
+    const j=Math.floor(r()*(i+1));
+    const tmp=list[i];list[i]=list[j];list[j]=tmp;
+  }
+  return list.slice(0,3).map(x=>x.id);
+}
+function resetQuestState(){
+  const d=currentGameDay();
+  const ids=pickDailyIdsForDay(d);
+  questState={main:{},dailyDay:d,dailyIds:ids,daily:{},claimed:{}};
+  for(const q of MAIN_QUESTS)questState.main[q.id]=0;
+  for(const id of ids)questState.daily[id]=0;
+  visitedSubDay=0;
+}
+resetQuestState();
+
+function ensureDailyDay(){
+  const d=currentGameDay();
+  if(questState.dailyDay!==d){
+    questState.dailyDay=d;
+    questState.dailyIds=pickDailyIdsForDay(d);
+    questState.daily={};
+    for(const id of questState.dailyIds)questState.daily[id]=0;
+    visitedSubDay=0;
+    say('🌅 ¡Nuevo día! Se renovaron las misiones diarias.');
+  }
+}
+
+function activeDailyQuests(){
+  return (questState.dailyIds||[]).map(id=>DAILY_POOL.find(q=>q.id===id)).filter(Boolean);
+}
+
+function claimableQuestCount(){
+  let n=0;
+  for(const q of MAIN_QUESTS){
+    if(!questState.claimed[q.id]&&(questState.main[q.id]||0)>=q.target)n++;
+  }
+  for(const q of activeDailyQuests()){
+    const key='d_'+questState.dailyDay+'_'+q.id;
+    if(!questState.claimed[key]&&(questState.daily[q.id]||0)>=q.target)n++;
+  }
+  return n;
+}
+
+function updateQuestBadge(){
+  const btn=document.getElementById('questBtn');
+  if(!btn)return;
+  const cnt=claimableQuestCount();
+  btn.innerHTML=cnt>0?`📜 Misiones <span class="q-badge">${cnt}</span>`:'📜 Misiones';
+}
+
+function applyReward(rw){
+  if(!rw)return;
+  if(rw.wood)player.wood+=rw.wood;
+  if(rw.stone)player.stone+=rw.stone;
+  if(rw.coconut)player.coconut+=rw.coconut;
+  if(rw.berries)player.berries+=rw.berries;
+  if(rw.rope)player.rope+=rw.rope;
+  if(rw.arrows)player.arrows+=rw.arrows;
+  if(rw.water){
+    if(player.canteen)player.water=Math.min(4,player.water+rw.water);
+    else player.water+=rw.water;
+  }
+}
+
+function claimMainQuest(id){
+  const q=MAIN_QUESTS.find(x=>x.id===id);if(!q)return;
+  if(questState.claimed[id]||(questState.main[id]||0)<q.target)return;
+  questState.claimed[id]=true;
+  applyReward(q.reward);
+  SFX.collect();syncHandModel();updateHud();updateQuestBadge();renderQuests();saveGame();
+  say('🎁 Recompensa reclamada: '+q.rewardText);
+}
+
+function claimDailyQuest(id){
+  const q=DAILY_POOL.find(x=>x.id===id);if(!q)return;
+  const key='d_'+questState.dailyDay+'_'+id;
+  if(questState.claimed[key]||(questState.daily[id]||0)<q.target)return;
+  questState.claimed[key]=true;
+  applyReward(q.reward);
+  SFX.collect();syncHandModel();updateHud();updateQuestBadge();renderQuests();saveGame();
+  say('🎁 Misión diaria completada: '+q.rewardText);
+}
+
+function recordQuestProgress(kind,amount=1){
+  if(!running)return;
+  ensureDailyDay();
+  let changed=false;
+  for(const q of MAIN_QUESTS){
+    if(q.kind===kind&&!questState.claimed[q.id]){
+      const cur=questState.main[q.id]||0;
+      if(cur<q.target){
+        questState.main[q.id]=Math.min(q.target,cur+amount);
+        changed=true;
+      }
+    }
+  }
+  for(const q of activeDailyQuests()){
+    const key='d_'+questState.dailyDay+'_'+q.id;
+    if(q.kind===kind&&!questState.claimed[key]){
+      const cur=questState.daily[q.id]||0;
+      if(cur<q.target){
+        questState.daily[q.id]=Math.min(q.target,cur+amount);
+        changed=true;
+      }
+    }
+  }
+  if(changed){
+    updateQuestBadge();
+    if(document.getElementById('questPanel').style.display==='flex')renderQuests();
+  }
+}
+
+function checkSubIslandQuest(){
+  if(!running||inCave)return;
+  const sub=onSubIsland(player.x,player.z);
+  const d=currentGameDay();
+  if(sub&&visitedSubDay!==d){
+    visitedSubDay=d;
+    recordQuestProgress('subisland',1);
+  }
+}
+
+function renderQuests(){
+  ensureDailyDay();
+  const host=document.getElementById('questList');
+  if(!host)return;
+  const tMain=document.getElementById('tabMainQ');
+  const tDaily=document.getElementById('tabDailyQ');
+  if(tMain)tMain.classList.toggle('active',questTab==='main');
+  if(tDaily)tDaily.classList.toggle('active',questTab==='daily');
+
+  if(questTab==='main'){
+    host.innerHTML=MAIN_QUESTS.map(q=>{
+      const cur=Math.min(q.target,questState.main[q.id]||0);
+      const claimed=!!questState.claimed[q.id];
+      const done=cur>=q.target;
+      const pct=Math.round((cur/q.target)*100);
+      const btnTxt=claimed?'RECLAMADA':(done?'RECLAMAR':`${cur}/${q.target}`);
+      return `<div class="quest-item"><div class="quest-top"><div><b>${q.title}</b><br><span class="small">${q.desc}</span><br><span class="small" style="color:#9ddbb8">Recompensa: ${q.rewardText}</span></div><button type="button" class="quest-claim" data-claim-main="${q.id}" ${(done&&!claimed)?'':'disabled'}>${btnTxt}</button></div><div class="quest-bar"><div class="quest-fill" style="width:${pct}%"></div></div></div>`;
+    }).join('');
+    host.querySelectorAll('[data-claim-main]').forEach(b=>b.onclick=()=>claimMainQuest(b.dataset.claimMain));
+  }else{
+    const dailies=activeDailyQuests();
+    host.innerHTML=`<div class="small" style="margin-bottom:6px;color:#9ddbb8">Día ${questState.dailyDay} de la isla</div>`+dailies.map(q=>{
+      const cur=Math.min(q.target,questState.daily[q.id]||0);
+      const key='d_'+questState.dailyDay+'_'+q.id;
+      const claimed=!!questState.claimed[key];
+      const done=cur>=q.target;
+      const pct=Math.round((cur/q.target)*100);
+      const btnTxt=claimed?'RECLAMADA':(done?'RECLAMAR':`${cur}/${q.target}`);
+      return `<div class="quest-item"><div class="quest-top"><div><b>${q.title}</b><br><span class="small">${q.desc}</span><br><span class="small" style="color:#9ddbb8">Recompensa: ${q.rewardText}</span></div><button type="button" class="quest-claim" data-claim-daily="${q.id}" ${(done&&!claimed)?'':'disabled'}>${btnTxt}</button></div><div class="quest-bar"><div class="quest-fill" style="width:${pct}%"></div></div></div>`;
+    }).join('');
+    host.querySelectorAll('[data-claim-daily]').forEach(b=>b.onclick=()=>claimDailyQuest(b.dataset.claimDaily));
+  }
+}
+
+const questPanel=document.getElementById('questPanel');
+document.getElementById('questBtn').onclick=()=>{questTab='main';renderQuests();questPanel.style.display='flex'};
+document.getElementById('questClose').onclick=()=>questPanel.style.display='none';
+questPanel.addEventListener('pointerdown',e=>{if(e.target===questPanel)questPanel.style.display='none'});
+document.getElementById('tabMainQ').onclick=()=>{questTab='main';renderQuests()};
+document.getElementById('tabDailyQ').onclick=()=>{questTab='daily';renderQuests()};
 
 const EQ_LABELS={none:'🖐️ Mano',axe:'🪓 Hacha',pick:'⛏️ Pico',bow:'🏹 Arco',spear:'🔱 Lanza',rod:'🎣 Caña'};
 function ownedSlots(){
@@ -846,6 +1076,7 @@ function saveGame(){
   const data={
     player:{x:inCave?EXITX:player.x,z:inCave?EXITZ:player.z,yaw:player.yaw,pitch:player.pitch,health:player.health,hunger:player.hunger,thirst:player.thirst,wood:player.wood,stone:player.stone,coconut:player.coconut,rawMeat:player.rawMeat,cookedMeat:player.cookedMeat,water:player.water,canteen:player.canteen,axe:player.axe,pick:player.pick,bow:player.bow,arrows:player.arrows,spears:player.spears,equipped:player.equipped,rope:player.rope,rod:player.rod,berries:player.berries,rawFish:player.rawFish,cookedFish:player.cookedFish},
     elapsed,won,
+    quests:questState,
     resources:resources.map(r=>r.active),
     regrow:resources.map(r=>(r.type==='tree'||r.type==='berry')&&!r.active?Math.round(Math.min(r.t,1e9)):0),
     built:builtObjects.map(g=>({x:g.position.x,z:g.position.z,id:g.userData.recipe||'crate',store:g.userData.store,rotY:g.rotation.y||0})),
@@ -863,6 +1094,25 @@ function loadGame(){
   for(const k of Object.keys(data.player)){if(k in player){if(k==='equipped'&&typeof data.player[k]==='string')player[k]=data.player[k];else if(Number.isFinite(data.player[k]))player[k]=data.player[k]}}
   if(!isWalkable(player.x,player.z)){player.x=0;player.z=5}
   elapsed=Number.isFinite(data.elapsed)?Math.max(0,data.elapsed):0;won=Number.isFinite(data.won)?data.won:0;
+  resetQuestState();
+  if(data.quests&&typeof data.quests==='object'){
+    if(data.quests.main&&typeof data.quests.main==='object'){
+      for(const q of MAIN_QUESTS){if(Number.isFinite(data.quests.main[q.id]))questState.main[q.id]=data.quests.main[q.id]}
+    }
+    if(Number.isFinite(data.quests.dailyDay))questState.dailyDay=data.quests.dailyDay;
+    if(Array.isArray(data.quests.dailyIds)&&data.quests.dailyIds.length){
+      questState.dailyIds=data.quests.dailyIds.filter(id=>DAILY_POOL.some(x=>x.id===id));
+      if(!questState.dailyIds.length)questState.dailyIds=pickDailyIdsForDay(questState.dailyDay);
+    }
+    if(data.quests.daily&&typeof data.quests.daily==='object'){
+      for(const id of questState.dailyIds){if(Number.isFinite(data.quests.daily[id]))questState.daily[id]=data.quests.daily[id]}
+    }
+    if(data.quests.claimed&&typeof data.quests.claimed==='object'){
+      questState.claimed=Object.assign({},data.quests.claimed);
+    }
+  }
+  ensureDailyDay();
+  updateQuestBadge();
   resources.forEach((r,i)=>{if(data.resources[i]===false){r.active=false;r.mesh.visible=false;if(r.type==='tree'||r.type==='berry')r.t=inSpring(r)?1e9:(data.regrow&&data.regrow[i]>0?data.regrow[i]:30)}});
   if(Array.isArray(data.droppedSpears)){
     for(const s of data.droppedSpears){
@@ -1014,12 +1264,12 @@ function collect(){
   if(player.equipped!=='axe'){say('Equipá el hacha 🪓 para talar (botón o tecla Q).');return}
   r.hp++;r.shake=.3;triggerSwing();SFX.chop();
   if(r.hp<2){say('🪓 Golpe '+r.hp+'/2');return}
-  r.active=false;r.hp=0;r.mesh.visible=false;r.t=110;player.wood+=5;const rp=1+Math.floor(Math.random()*2);player.rope+=rp;updateHud();say('¡Talaste la palmera! +5 🪵 +'+rp+' 🪢 Va a volver a crecer.');SFX.collect();saveGame();return}
- if(r.type==='berry'){r.active=false;r.mesh.visible=false;r.t=70;const n=2+Math.floor(Math.random()*3);player.berries+=n;updateHud();say('Recogiste '+n+' bayas 🫐');SFX.collect();saveGame();return}
- if(r.type==='chest'){r.active=false;r.mesh.visible=false;player.rope+=4;player.arrows+=6;player.stone+=4;player.berries+=4;updateHud();say('¡Abriste el cofre! +4 🪢 +6 ➳ +4 🪨 +4 🫐');SFX.collect();saveGame();return}
+  r.active=false;r.hp=0;r.mesh.visible=false;r.t=110;player.wood+=5;const rp=1+Math.floor(Math.random()*2);player.rope+=rp;recordQuestProgress('gather',1);updateHud();say('¡Talaste la palmera! +5 🪵 +'+rp+' 🪢 Va a volver a crecer.');SFX.collect();saveGame();return}
+ if(r.type==='berry'){r.active=false;r.mesh.visible=false;r.t=70;const n=2+Math.floor(Math.random()*3);player.berries+=n;recordQuestProgress('gather',1);updateHud();say('Recogiste '+n+' bayas 🫐');SFX.collect();saveGame();return}
+ if(r.type==='chest'){r.active=false;r.mesh.visible=false;player.rope+=4;player.arrows+=6;player.stone+=4;player.berries+=4;recordQuestProgress('gather',1);updateHud();say('¡Abriste el cofre! +4 🪢 +6 ➳ +4 🪨 +4 🫐');SFX.collect();saveGame();return}
  const usePick=r.type==='stone'&&player.pick&&player.equipped==='pick';
  if(usePick)triggerSwing();
- r.active=false;r.mesh.visible=false;if(r.type==='wood')player.wood+=2;if(r.type==='stone')player.stone+=usePick?3:2;if(r.type==='coconut')player.coconut++;updateHud();say('Recogiste: '+r.label+(r.type==='stone'?' x'+(usePick?3:2):''));SFX.collect();saveGame()}
+ r.active=false;r.mesh.visible=false;if(r.type==='wood')player.wood+=2;if(r.type==='stone')player.stone+=usePick?3:2;if(r.type==='coconut')player.coconut++;recordQuestProgress('gather',1);updateHud();say('Recogiste: '+r.label+(r.type==='stone'?' x'+(usePick?3:2):''));SFX.collect();saveGame()}
 function eat(){
  if(player.cookedFish>0){player.cookedFish--;player.hunger=Math.min(100,player.hunger+40);player.health=Math.min(100,player.health+12);say('Comiste pescado asado 🍣 (+40 hambre, +12 salud).');SFX.eat();updateHud();saveGame();return}
  if(player.cookedMeat>0){player.cookedMeat--;player.hunger=Math.min(100,player.hunger+48);player.health=Math.min(100,player.health+18);say('Comiste carne asada 🍖 (+48 hambre, +18 salud).');SFX.eat();updateHud();saveGame();return}
@@ -1031,8 +1281,8 @@ function eat(){
 }
 function cookMeat(){
  if(!nearOf('campfire',3.4)){say('Acercate a una fogata 🔥 para cocinar.');return}
- if(player.rawMeat>0){player.rawMeat--;player.cookedMeat++;SFX.cook();updateHud();saveGame();say('¡Asaste carne! 🍖');return}
- if(player.rawFish>0){player.rawFish--;player.cookedFish++;SFX.cook();updateHud();saveGame();say('¡Asaste un pescado! 🍣');return}
+ if(player.rawMeat>0){player.rawMeat--;player.cookedMeat++;recordQuestProgress('cook',1);SFX.cook();updateHud();saveGame();say('¡Asaste carne! 🍖');return}
+ if(player.rawFish>0){player.rawFish--;player.cookedFish++;recordQuestProgress('cook',1);SFX.cook();updateHud();saveGame();say('¡Asaste un pescado! 🍣');return}
  say('No tenés nada crudo para cocinar.');
 }
 function drink(){
@@ -1055,7 +1305,7 @@ const nearWater=()=>{
 };
 function fish(){
  if(fishState===0){fishState=1;fishT=2+Math.random()*4;fishX=player.x;fishZ=player.z;triggerSwing();say('🎣 Lanzaste la caña… esperá que pique.');return}
- if(fishState===2){fishState=0;triggerSwing();SFX.collect();const n=Math.random()<.2?2:1;player.rawFish+=n;updateHud();saveGame();say('¡Pescaste '+n+(n>1?' peces':' pez')+' 🐟!');return}
+ if(fishState===2){fishState=0;triggerSwing();SFX.collect();const n=Math.random()<.2?2:1;player.rawFish+=n;recordQuestProgress('fish',n);updateHud();saveGame();say('¡Pescaste '+n+(n>1?' peces':' pez')+' 🐟!');return}
  say('Esperá a que pique…');
 }
 function updateFishing(dt){
@@ -1160,6 +1410,7 @@ function confirmPlacement(){
   const p=targetPlacePos();
   for(const [k,v] of Object.entries(r.cost))player[k]-=v;
   buildObject(id,p.x,p.z,undefined,placeRotY);
+  recordQuestProgress('craft',1);
   updateHud();saveGame();SFX.build();
   if(canCraft(r)){updatePlaceGhost();say('¡Construiste '+cfg.name+'! Seguí eligiendo o tocá ✕.')}
   else{cancelPlacement();say('¡Construiste '+cfg.name+'! Te quedaste sin materiales.')}
@@ -1211,6 +1462,7 @@ if(id==='raft'){
 }
 if(PLACE_LABELS[id]){startPlacement(id);return}
 for(const [k,v] of Object.entries(r.cost))player[k]-=v;
+recordQuestProgress('craft',1);
 if(id==='arrows'){player.arrows+=6;syncHandModel();updateHud();saveGame();renderRecipes();SFX.build();say('¡Fabricaste +6 flechas ➳!'+(!player.bow?' Recordá fabricar el arco.':''));return}
 if(id==='spear'){player.spears++;player.equipped='spear';syncHandModel();updateHud();saveGame();renderRecipes();SFX.build();say('¡Fabricaste una lanza 🔱 y la equipaste!');return}
 if(TOOLS.includes(id)){
@@ -1430,6 +1682,7 @@ function startGame(name){
   document.getElementById('over').style.display='none';
   document.getElementById('win').style.display='none';
   initAudio();
+  resetQuestState();
   const sd=loadGame();
   if(sd&&Array.isArray(sd.built)){
     sd.built.forEach(b=>{
@@ -1438,6 +1691,7 @@ function startGame(name){
       }
     });
   }
+  updateQuestBadge();
   syncHandModel();
   updateHud();
   document.getElementById('start').style.display='none';
@@ -1562,6 +1816,7 @@ function updateDayAndWeather(dt){
   const mm=String(minOfDay%60).padStart(2,'0');
   const hr=Math.floor(minOfDay/60);
   if(sleeping&&hr>=6&&hr<19)wake('Amaneció. ¡Nuevo día en la isla!');
+  ensureDailyDay();
 
   weatherT-=dt;
   if(weatherT<=0){
@@ -1663,6 +1918,7 @@ function animate(now){
     }
 
     updatePlaceGhost();
+    checkSubIslandQuest();
     updateCave();
     updateTrees(dt);
     updateBerries(dt);
